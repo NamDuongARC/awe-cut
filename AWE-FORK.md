@@ -23,7 +23,7 @@ Nhờ vậy gộp bản mới từ Concat vẫn nhẹ. Đừng đổi tên crate
 | Concat Hub (đăng nhập, gói hiệu ứng) | tắt; nút tài khoản ẩn | `concat-host/src/account.rs`, `ui/title-bar.slint`, `studio/speech.rs` |
 | Thư mục dữ liệu | `vn.awe.cut`, không chuyển dữ liệu của Concat sang | `concat-host/src/dirs.rs` |
 | Thư mục dự án mặc định | `Desktop/AWE Cut` | `concat/src/panes/start.rs` |
-| Màn hình khởi động | bỏ thẻ link web, dòng GitHub và Discord | `ui/start.slint` (`Links.desk`, `Links.news`) |
+| Màn hình khởi động | bỏ thẻ link web, GitHub, Discord, Documentation, Report a problem; còn Keyboard shortcuts | `ui/start.slint` (`Links.desk`, `Links.news`) |
 | Dòng build, nhật ký, tên MCP hiển thị, User-Agent | AWE Cut | `machine.rs`, `concat-log`, `concat-mcp/protocol.rs`, `sysinfo.rs` |
 | README | README của AWE Cut; README của Concat ở `README.concat.md` | |
 
