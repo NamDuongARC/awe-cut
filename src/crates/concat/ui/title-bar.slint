@@ -162,6 +162,10 @@ export component TitleBar inherits Rectangle {
     /// letter in its circle, and opens their menu. Nobody: a head and
     /// shoulders, and it opens the sign-in.
     in property <bool> signed-in;
+    /// Whether there is a Hub to sign in to. AWE Cut has none of its own
+    /// yet, and Concat's is that project's service, so the account button
+    /// stays hidden.
+    in property <bool> hub: false;
     in property <AvatarData> account-avatar;
     /// The account button was pressed; where it starts in the strip, for
     /// the menu to hang from.
@@ -284,7 +288,7 @@ export component TitleBar inherits Rectangle {
         // Who is using the window, beside what the window is set to. On
         // both screens, like Settings: an account is a fact about the
         // person, not about a project.
-        if !root.covered: VerticalLayout {
+        if !root.covered && root.hub: VerticalLayout {
             alignment: center;
             account := Rectangle {
                 width: 24px;

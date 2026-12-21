@@ -21,8 +21,10 @@ use serde::Deserialize;
 
 use crate::net::{Failure, Trust};
 
-/// Where the Hub is.
-const HUB: &str = "https://concatapp.com";
+/// Where the Hub is: nowhere, in AWE Cut. Concat's Hub at concatapp.com is
+/// that project's own service, and AWE has none of its own yet, so the
+/// sign-in and the library's packs stay off unless `CONCAT_HUB` names one.
+const HUB: &str = "";
 
 /// Who Concat says it is when it asks for a code.
 const CLIENT: &str = if cfg!(target_os = "android") {
@@ -67,6 +69,12 @@ impl Hub {
             .filter(|base| base.starts_with("http://") || base.starts_with("https://"))
             .unwrap_or_else(|| HUB.to_owned());
         Hub { base }
+    }
+
+    /// Whether there is a Hub to ask at all: AWE Cut has none unless
+    /// `CONCAT_HUB` names one.
+    pub fn available(&self) -> bool {
+        !self.base.is_empty()
     }
 
     /// A Hub at `base`, with no slash at its end.
@@ -309,7 +317,7 @@ fn said(body: &str) -> String {
 
 /// How Concat names itself to the Hub.
 pub(crate) fn agent() -> String {
-    format!("Concat/{}", env!("CARGO_PKG_VERSION"))
+    format!("AWE-Cut/{}", env!("CARGO_PKG_VERSION"))
 }
 
 /// `ABCD2345` as it is shown, `ABCD-2345`.

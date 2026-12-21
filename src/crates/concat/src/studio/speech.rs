@@ -214,7 +214,7 @@ impl Studio {
     /// but the log: a Hub that does not answer costs nothing, and what was
     /// kept from an earlier launch is already loaded.
     pub fn sync_library(&mut self) {
-        if !self.prefs.syncs_library() {
+        if !self.prefs.syncs_library() || !concat_host::account::Hub::new().available() {
             return;
         }
         let dirs = self.host.dirs.clone();

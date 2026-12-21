@@ -96,13 +96,15 @@ pub fn shown<'a>(
     shown
 }
 
-/// The official site, which the guides and the developer docs are pages of:
-/// the same site as [`HOME`], under its own paths.
+/// The site the guides and the developer docs are pages of. AWE Cut has no
+/// site of its own yet, and its engine is Concat's, so these stay Concat's
+/// guides: the same site as Concat's [`HOME`], under its own paths.
 const SITE: &str = "https://concatapp.com";
-/// Concat's home on the web: its library and its forum.
-const HOME: &str = "https://concatapp.com/";
-/// The repository: the code, the issues, the releases.
-pub const REPOSITORY: &str = "https://github.com/jub0t/Concat";
+/// AWE Cut's home on the web: its repository, until it has a site.
+const HOME: &str = "https://github.com/NamDuongARC/awe-cut";
+/// The repository: the code, the issues, the releases. AGPL's offer of
+/// the source points here too.
+pub const REPOSITORY: &str = "https://github.com/NamDuongARC/awe-cut";
 
 /// Where each of the launch screen's links goes, by the name the screen
 /// sends. One table, so a moved page is one line here. Every address is a
@@ -234,8 +236,8 @@ fn default_location() -> String {
 /// and on Linux it is called what the desktop's language calls it.
 fn location_on(desktop: Option<PathBuf>, home: impl Fn(&str) -> String) -> String {
     desktop
-        .map(|desktop| desktop.join("Concat").to_string_lossy().into_owned())
-        .unwrap_or_else(|| home("Desktop/Concat"))
+        .map(|desktop| desktop.join("AWE Cut").to_string_lossy().into_owned())
+        .unwrap_or_else(|| home("Desktop/AWE Cut"))
 }
 
 /// What a project is called before anyone names it, in the interface's
@@ -676,9 +678,9 @@ mod tests {
         let home = |name: &str| format!("/home/{name}");
         assert_eq!(
             PathBuf::from(location_on(Some(PathBuf::from("/desk")), home)),
-            Path::new("/desk").join("Concat")
+            Path::new("/desk").join("AWE Cut")
         );
-        assert_eq!(location_on(None, home), "/home/Desktop/Concat");
+        assert_eq!(location_on(None, home), "/home/Desktop/AWE Cut");
     }
 
     /// The next untitled name skips every folder already there, and starts
