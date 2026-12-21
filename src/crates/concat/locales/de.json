@@ -993,7 +993,7 @@
   "start.couldNotOpenLink": "{0} konnte nicht geöffnet werden: {1}",
   "start.create": "Erstellen",
   "start.creating": "Wird erstellt…",
-  "start.documentation": "Dokumentation",
+  "start.documentation": "Guides",
   "start.dropNothingToOpen": "Dort gibt es nichts zu öffnen: Zieh einen Projektordner oder Video-, Foto- oder Audiodateien hierher.",
   "start.droppedFiles": "{0} abgelegte Dateien kommen in dieses Projekt, sobald es erstellt ist.",
   "start.droppedOneFile": "Die abgelegte Datei kommt in dieses Projekt, sobald es erstellt ist.",

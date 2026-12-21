@@ -993,7 +993,7 @@
   "start.couldNotOpenLink": "{0} を開けませんでした : {1}",
   "start.create": "作成",
   "start.creating": "作成中…",
-  "start.documentation": "ドキュメント",
+  "start.documentation": "Guides",
   "start.dropNothingToOpen": "開けるものがありません。プロジェクトフォルダー、またはビデオ・写真・オーディオファイルをドロップしてください。",
   "start.droppedFiles": "ドロップした {0} 個のファイルは、プロジェクトの作成時に追加されます。",
   "start.droppedOneFile": "ドロップしたファイルは、プロジェクトの作成時に追加されます。",

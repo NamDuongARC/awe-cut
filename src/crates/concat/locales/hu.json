@@ -993,7 +993,7 @@
   "start.couldNotOpenLink": "Nem sikerült megnyitni: {0}: {1}",
   "start.create": "Létrehozás",
   "start.creating": "Létrehozás…",
-  "start.documentation": "Dokumentáció",
+  "start.documentation": "Guides",
   "start.dropNothingToOpen": "Ott nincs mit megnyitni: húzz ide egy projektmappát, vagy videó-, fotó- vagy hangfájlokat.",
   "start.droppedFiles": "{0} behúzott fájl kerül ebbe a projektbe, amikor elkészül.",
   "start.droppedOneFile": "A behúzott fájl ebbe a projektbe kerül, amikor elkészül.",

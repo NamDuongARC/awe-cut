@@ -34,9 +34,11 @@ KEEP = {
     "phoneExport.savedToMovies",
 }
 
-# Keys rewritten whole: the launch screen's web link now goes to the
-# fork's repository. Languages without their own line take English.
+# Keys rewritten whole. Languages without their own line take English.
+# The launch screen's web card goes to the fork's repository; its
+# documentation link goes to AWE Cut's own guides on studio.awe.vn.
 OVERRIDES = {
+    "start.documentation": {"*": "Guides", "vi": "Hướng dẫn"},
     "start.onTheWeb": {"*": NAME},
     "start.onTheWebNote": {
         "*": f"Source code, releases and bug reports. Open github.com/{REPO}",

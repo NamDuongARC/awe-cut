@@ -993,7 +993,7 @@
   "start.couldNotOpenLink": "Could not open {0}: {1}",
   "start.create": "Create",
   "start.creating": "Creating…",
-  "start.documentation": "Documentation",
+  "start.documentation": "Guides",
   "start.dropNothingToOpen": "Nothing to open there: drop a project folder, or video, photo or audio files.",
   "start.droppedFiles": "{0} dropped files go into this project when it is made.",
   "start.droppedOneFile": "The dropped file goes into this project when it is made.",

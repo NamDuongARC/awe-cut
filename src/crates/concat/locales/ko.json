@@ -993,7 +993,7 @@
   "start.couldNotOpenLink": "{0}을(를) 열 수 없습니다: {1}",
   "start.create": "만들기",
   "start.creating": "만드는 중…",
-  "start.documentation": "문서",
+  "start.documentation": "Guides",
   "start.dropNothingToOpen": "열 수 있는 항목이 없습니다. 프로젝트 폴더나 비디오, 사진, 오디오 파일을 놓으세요.",
   "start.droppedFiles": "놓은 파일 {0}개는 프로젝트를 만들 때 추가됩니다.",
   "start.droppedOneFile": "놓은 파일은 프로젝트를 만들 때 추가됩니다.",

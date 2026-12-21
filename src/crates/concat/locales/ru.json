@@ -993,7 +993,7 @@
   "start.couldNotOpenLink": "Не удалось открыть {0}: {1}",
   "start.create": "Создать",
   "start.creating": "Создание…",
-  "start.documentation": "Документация",
+  "start.documentation": "Guides",
   "start.dropNothingToOpen": "Здесь нечего открыть: перетащите папку проекта или видео-, фото- либо аудиофайлы.",
   "start.droppedFiles": "Перетащенные файлы ({0}) попадут в этот проект после его создания.",
   "start.droppedOneFile": "Перетащенный файл попадёт в этот проект после его создания.",

@@ -993,7 +993,7 @@
   "start.couldNotOpenLink": "تعذّر فتح {0}: {1}",
   "start.create": "إنشاء",
   "start.creating": "جارٍ الإنشاء…",
-  "start.documentation": "التوثيق",
+  "start.documentation": "Guides",
   "start.dropNothingToOpen": "لا شيء لفتحه هنا: أفلِت مجلد مشروع، أو ملفات فيديو أو صور أو صوت.",
   "start.droppedFiles": "ستُضاف الملفات المُفلَتة ({0}) إلى هذا المشروع عند إنشائه.",
   "start.droppedOneFile": "سيُضاف الملف المُفلَت إلى هذا المشروع عند إنشائه.",

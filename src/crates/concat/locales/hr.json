@@ -993,7 +993,7 @@
   "start.couldNotOpenLink": "Nije moguće otvoriti {0}: {1}",
   "start.create": "Stvori",
   "start.creating": "Stvaranje…",
-  "start.documentation": "Dokumentacija",
+  "start.documentation": "Guides",
   "start.dropNothingToOpen": "Ovdje nema ništa za otvaranje: ispustite mapu projekta ili video, foto ili audio datoteke.",
   "start.droppedFiles": "Ispuštene datoteke ({0}) ući će u ovaj projekt kad se stvori.",
   "start.droppedOneFile": "Ispuštena datoteka ući će u ovaj projekt kad se stvori.",

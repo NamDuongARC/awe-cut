@@ -993,7 +993,7 @@
   "start.couldNotOpenLink": "{0} açılamadı: {1}",
   "start.create": "Oluştur",
   "start.creating": "Oluşturuluyor…",
-  "start.documentation": "Belgeler",
+  "start.documentation": "Guides",
   "start.dropNothingToOpen": "Orada açılacak bir şey yok: bir proje klasörü ya da video, fotoğraf veya ses dosyaları bırakın.",
   "start.droppedFiles": "Bırakılan {0} dosya, proje oluşturulduğunda bu projeye eklenir.",
   "start.droppedOneFile": "Bırakılan dosya, proje oluşturulduğunda bu projeye eklenir.",

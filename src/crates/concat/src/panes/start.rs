@@ -96,10 +96,8 @@ pub fn shown<'a>(
     shown
 }
 
-/// The site the guides and the developer docs are pages of. AWE Cut has no
-/// site of its own yet, and its engine is Concat's, so these stay Concat's
-/// guides: the same site as Concat's [`HOME`], under its own paths.
-const SITE: &str = "https://concatapp.com";
+/// AWE Cut's own guides, in Vietnamese, on AWE's studio site.
+pub const GUIDES: &str = "https://studio.awe.vn/huong-dan/";
 /// AWE Cut's home on the web: its repository, until it has a site.
 const HOME: &str = "https://github.com/NamDuongARC/awe-cut";
 /// The repository: the code, the issues, the releases. AGPL's offer of
@@ -113,8 +111,8 @@ pub const REPOSITORY: &str = "https://github.com/NamDuongARC/awe-cut";
 /// "shortcuts" is not here: it opens Settings, not a page.
 pub fn link(name: &str) -> Option<String> {
     Some(match name {
-        "guides" => format!("{SITE}/guides/"),
-        "report" => format!("{SITE}/guides/report-a-problem/"),
+        "guides" => GUIDES.to_owned(),
+        "report" => format!("{GUIDES}bao-loi"),
         "github" => REPOSITORY.to_owned(),
         // The gradient card: Concat's home on the web.
         "website" => HOME.to_owned(),
@@ -766,6 +764,7 @@ mod tests {
             link("release-notes").unwrap(),
             format!("{REPOSITORY}/releases/tag/v{}", env!("CARGO_PKG_VERSION"))
         );
+        assert_eq!(link("guides").unwrap(), GUIDES);
         assert_eq!(link("nowhere"), None);
     }
 

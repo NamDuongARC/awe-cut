@@ -993,7 +993,7 @@
   "start.couldNotOpenLink": "לא ניתן לפתוח את {0}: {1}",
   "start.create": "יצירה",
   "start.creating": "יוצר…",
-  "start.documentation": "תיעוד",
+  "start.documentation": "Guides",
   "start.dropNothingToOpen": "אין כאן מה לפתוח: אפשר לגרור תיקיית פרויקט, או קובצי וידאו, תמונה או שמע.",
   "start.droppedFiles": "{0} הקבצים שנגררו ייכנסו לפרויקט הזה כשייווצר.",
   "start.droppedOneFile": "הקובץ שנגרר ייכנס לפרויקט הזה כשייווצר.",

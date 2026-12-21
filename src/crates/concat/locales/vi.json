@@ -993,7 +993,7 @@
   "start.couldNotOpenLink": "Không thể mở {0}: {1}",
   "start.create": "Tạo",
   "start.creating": "Đang tạo…",
-  "start.documentation": "Tài liệu",
+  "start.documentation": "Hướng dẫn",
   "start.dropNothingToOpen": "Không có gì để mở ở đó: hãy thả thư mục dự án, hoặc tệp video, ảnh hay âm thanh.",
   "start.droppedFiles": "{0} tệp đã thả sẽ được đưa vào dự án này khi tạo xong.",
   "start.droppedOneFile": "Tệp đã thả sẽ được đưa vào dự án này khi tạo xong.",

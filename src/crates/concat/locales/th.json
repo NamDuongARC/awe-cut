@@ -993,7 +993,7 @@
   "start.couldNotOpenLink": "เปิด {0} ไม่ได้: {1}",
   "start.create": "สร้าง",
   "start.creating": "กำลังสร้าง…",
-  "start.documentation": "เอกสารประกอบ",
+  "start.documentation": "Guides",
   "start.dropNothingToOpen": "ไม่มีอะไรให้เปิด: วางโฟลเดอร์โปรเจกต์ หรือไฟล์วิดีโอ รูปภาพ หรือเสียง",
   "start.droppedFiles": "ไฟล์ที่วางไว้ {0} ไฟล์จะถูกเพิ่มในโปรเจกต์นี้เมื่อสร้างเสร็จ",
   "start.droppedOneFile": "ไฟล์ที่วางไว้จะถูกเพิ่มในโปรเจกต์นี้เมื่อสร้างเสร็จ",

@@ -993,7 +993,7 @@
   "start.couldNotOpenLink": "Não foi possível abrir {0}: {1}",
   "start.create": "Criar",
   "start.creating": "Criando…",
-  "start.documentation": "Documentação",
+  "start.documentation": "Guides",
   "start.dropNothingToOpen": "Nada para abrir aí: solte uma pasta de projeto, ou arquivos de vídeo, foto ou áudio.",
   "start.droppedFiles": "Os {0} arquivos soltos vão para este projeto quando ele for criado.",
   "start.droppedOneFile": "O arquivo solto vai para este projeto quando ele for criado.",

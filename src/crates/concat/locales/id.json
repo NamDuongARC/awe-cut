@@ -993,7 +993,7 @@
   "start.couldNotOpenLink": "Tidak dapat membuka {0}: {1}",
   "start.create": "Buat",
   "start.creating": "Membuat…",
-  "start.documentation": "Dokumentasi",
+  "start.documentation": "Guides",
   "start.dropNothingToOpen": "Tidak ada yang bisa dibuka di sana: lepaskan folder proyek, atau file video, foto, atau audio.",
   "start.droppedFiles": "{0} file yang dilepas akan masuk ke proyek ini saat dibuat.",
   "start.droppedOneFile": "File yang dilepas akan masuk ke proyek ini saat dibuat.",

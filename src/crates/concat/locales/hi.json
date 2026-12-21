@@ -993,7 +993,7 @@
   "start.couldNotOpenLink": "{0} नहीं खुल सका: {1}",
   "start.create": "बनाएं",
   "start.creating": "बनाया जा रहा है…",
-  "start.documentation": "दस्तावेज़",
+  "start.documentation": "Guides",
   "start.dropNothingToOpen": "वहां खोलने को कुछ नहीं है: कोई प्रोजेक्ट फ़ोल्डर, या वीडियो, फ़ोटो या ऑडियो फ़ाइलें छोड़ें।",
   "start.droppedFiles": "छोड़ी गई {0} फ़ाइलें प्रोजेक्ट बनने पर उसमें जुड़ जाएंगी।",
   "start.droppedOneFile": "छोड़ी गई फ़ाइल प्रोजेक्ट बनने पर उसमें जुड़ जाएगी।",

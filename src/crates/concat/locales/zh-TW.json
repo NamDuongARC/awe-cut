@@ -993,7 +993,7 @@
   "start.couldNotOpenLink": "無法打開 {0}：{1}",
   "start.create": "建立",
   "start.creating": "正在建立…",
-  "start.documentation": "說明文件",
+  "start.documentation": "Guides",
   "start.dropNothingToOpen": "沒有可打開的內容：請拖放專案資料夾，或影片、照片、音訊檔案。",
   "start.droppedFiles": "拖放的 {0} 個檔案會在專案建立時加入其中。",
   "start.droppedOneFile": "拖放的檔案會在專案建立時加入其中。",

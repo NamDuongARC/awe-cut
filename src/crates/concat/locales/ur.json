@@ -993,7 +993,7 @@
   "start.couldNotOpenLink": "{0} نہیں کھل سکا: {1}",
   "start.create": "بنائیں",
   "start.creating": "بنایا جا رہا ہے…",
-  "start.documentation": "دستاویزات",
+  "start.documentation": "Guides",
   "start.dropNothingToOpen": "وہاں کھولنے کو کچھ نہیں: پروجیکٹ فولڈر، یا ویڈیو، تصویر یا آڈیو فائلیں چھوڑیں۔",
   "start.droppedFiles": "چھوڑی گئی {0} فائلیں پروجیکٹ بننے پر اس میں شامل ہو جائیں گی۔",
   "start.droppedOneFile": "چھوڑی گئی فائل پروجیکٹ بننے پر اس میں شامل ہو جائے گی۔",

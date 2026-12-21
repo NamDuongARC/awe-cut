@@ -1635,11 +1635,10 @@ global Links {
         name: "report", glyph: Glyph.bug, external: true,
         title: I18n.t("start.reportProblem"),
     };
-    // AWE Cut keeps only what works inside the app. The repository is
-    // offered where the app is downloaded, Discord is Concat's community,
-    // and the documentation and the report page are Concat's site: AWE
-    // Cut's own guides live apart from the app.
-    out property <[HomeLink]> desk: [keys];
+    // AWE Cut keeps its own guides (studio.awe.vn/huong-dan/, see
+    // panes/start.rs `GUIDES`) and the shortcuts. The repository is offered
+    // where the app is downloaded, and Discord is Concat's community.
+    out property <[HomeLink]> desk: [docs, keys];
     // Whether the launch screen shows the card that links to the web. AWE
     // Cut has no site of its own, so it does not.
     out property <bool> news: false;

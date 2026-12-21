@@ -993,7 +993,7 @@
   "start.couldNotOpenLink": "Kan {0} niet openen: {1}",
   "start.create": "Maken",
   "start.creating": "Maken…",
-  "start.documentation": "Documentatie",
+  "start.documentation": "Guides",
   "start.dropNothingToOpen": "Daar valt niets te openen: zet een projectmap neer, of video-, foto- of audiobestanden.",
   "start.droppedFiles": "{0} neergezette bestanden gaan in dit project zodra het is gemaakt.",
   "start.droppedOneFile": "Het neergezette bestand gaat in dit project zodra het is gemaakt.",

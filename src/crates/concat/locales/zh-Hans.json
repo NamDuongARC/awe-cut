@@ -993,7 +993,7 @@
   "start.couldNotOpenLink": "无法打开 {0}：{1}",
   "start.create": "创建",
   "start.creating": "正在创建…",
-  "start.documentation": "文档",
+  "start.documentation": "Guides",
   "start.dropNothingToOpen": "没有可打开的内容：请拖放项目文件夹，或视频、照片、音频文件。",
   "start.droppedFiles": "拖放的 {0} 个文件将在项目创建时加入其中。",
   "start.droppedOneFile": "拖放的文件将在项目创建时加入其中。",

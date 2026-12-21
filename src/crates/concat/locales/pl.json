@@ -993,7 +993,7 @@
   "start.couldNotOpenLink": "Nie można otworzyć {0}: {1}",
   "start.create": "Utwórz",
   "start.creating": "Tworzenie…",
-  "start.documentation": "Dokumentacja",
+  "start.documentation": "Guides",
   "start.dropNothingToOpen": "Nie ma tu nic do otwarcia: upuść folder projektu albo pliki wideo, zdjęć lub audio.",
   "start.droppedFiles": "Upuszczone pliki ({0}) trafią do tego projektu po jego utworzeniu.",
   "start.droppedOneFile": "Upuszczony plik trafi do tego projektu po jego utworzeniu.",

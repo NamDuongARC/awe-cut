@@ -993,7 +993,7 @@
   "start.couldNotOpenLink": "باز کردن {0} ممکن نشد: {1}",
   "start.create": "ایجاد",
   "start.creating": "در حال ایجاد…",
-  "start.documentation": "مستندات",
+  "start.documentation": "Guides",
   "start.dropNothingToOpen": "چیزی برای باز کردن نیست: یک پوشه پروژه، یا فایل‌های ویدئو، عکس یا صدا رها کنید.",
   "start.droppedFiles": "{0} فایل رهاشده پس از ساخته شدن این پروژه به آن اضافه می‌شوند.",
   "start.droppedOneFile": "فایل رهاشده پس از ساخته شدن این پروژه به آن اضافه می‌شود.",

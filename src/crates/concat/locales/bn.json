@@ -993,7 +993,7 @@
   "start.couldNotOpenLink": "{0} খোলা যায়নি: {1}",
   "start.create": "তৈরি করুন",
   "start.creating": "তৈরি হচ্ছে…",
-  "start.documentation": "ডকুমেন্টেশন",
+  "start.documentation": "Guides",
   "start.dropNothingToOpen": "সেখানে খোলার মতো কিছু নেই: একটি প্রকল্প ফোল্ডার, অথবা ভিডিও, ছবি বা অডিও ফাইল ছেড়ে দিন।",
   "start.droppedFiles": "ছেড়ে দেওয়া {0}টি ফাইল প্রকল্প তৈরি হলে এতে যুক্ত হবে।",
   "start.droppedOneFile": "ছেড়ে দেওয়া ফাইলটি প্রকল্প তৈরি হলে এতে যুক্ত হবে।",
