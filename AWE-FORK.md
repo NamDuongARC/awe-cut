@@ -2,7 +2,8 @@
 
 AWE Cut là fork "mềm" của [Concat](https://github.com/jub0t/Concat): chỉ đổi những gì người dùng nhìn thấy
 và các địa chỉ server, còn tên crate, tên module và cấu trúc code giữ nguyên như Concat.
-Nhờ vậy gộp bản mới từ Concat vẫn nhẹ. Đừng đổi tên crate `concat-*` hay binary `concat`.
+Nhờ vậy gộp bản mới từ Concat vẫn nhẹ. Đừng đổi tên crate `concat-*` hay package Cargo `concat` (vẫn `cargo run -p concat`);
+riêng tệp chạy đã đổi thành `awecut`.
 
 ## Remote
 
@@ -23,6 +24,8 @@ Nhờ vậy gộp bản mới từ Concat vẫn nhẹ. Đừng đổi tên crate
 | Concat Hub (đăng nhập, gói hiệu ứng) | tắt; nút tài khoản ẩn | `concat-host/src/account.rs`, `ui/title-bar.slint`, `studio/speech.rs` |
 | Thư mục dữ liệu | `vn.awe.cut`, không chuyển dữ liệu của Concat sang | `concat-host/src/dirs.rs` |
 | Thư mục dự án mặc định | `Desktop/AWE Cut` | `concat/src/panes/start.rs` |
+| Tệp chạy | `awecut` (Windows `awecut.exe`), `[[bin]]` trong `src/crates/concat/Cargo.toml`; app id Linux `awecut` | `Cargo.toml`, `platform.rs` |
+| Đóng gói | Mac `AWE Cut.app` (bundle id `vn.awe.cut`); Windows cài vào thư mục `awecut`, AppId/UpgradeCode mới; Linux gói `awecut`, `/opt/awecut`, `/usr/bin/awecut`; tệp phát hành `awecut-<ver>-…`; manifest trỏ releases của fork | `build-app.yml`, `release.yml`, `assets/windows/*`, `assets/linux/nfpm.yaml`, `assets/arch/PKGBUILD`, `flake.nix`, `scripts/models.py`, `scripts/ci/*` |
 | Màn hình khởi động | bỏ thẻ link web, GitHub, Discord, Documentation, Report a problem; còn Keyboard shortcuts | `ui/start.slint` (`Links.desk`, `Links.news`) |
 | Dòng build, nhật ký, tên MCP hiển thị, User-Agent | AWE Cut | `machine.rs`, `concat-log`, `concat-mcp/protocol.rs`, `sysinfo.rs` |
 | README | README của AWE Cut; README của Concat ở `README.concat.md` | |
@@ -36,10 +39,10 @@ Giữ nguyên có chủ ý:
 
 ## Chưa làm
 
-- Đóng gói và phát hành: `.github/workflows/build-app.yml` (Info.plist macOS: tên, bundle id, mô tả micro),
-  `assets/windows/concat.iss` + `concat.wxs`, `assets/linux/nfpm.yaml`, `flake.nix`. Tên tệp release phải
-  khớp với cách `updates.rs` đọc manifest thì cập nhật trong app mới chạy.
-- Android và iOS (`android-native/`, package `app.concat.editor`).
+- Đóng gói đã đổi tên nhưng **chưa chạy thử trên CI**: lần phát hành đầu cần chạy `build-app.yml` và sửa lỗi nếu có.
+  `maintainer` trong `nfpm.yaml` đang để `AWE`, chưa có email.
+- `docs/MCP.md` đã đổi đường dẫn; lời giới thiệu MCP gửi agent (`concat-mcp`) vẫn nói "Concat".
+- Android và iOS (`android-native/`, package `app.concat.editor`, tệp `Concat-*.apk` trong `mobile.yml`).
 - Công tắc "New effects from AWE Cut" trong Cài đặt không còn tác dụng khi Hub tắt; nên ẩn.
 - Icon thật do nhóm thiết kế vẽ.
 - Các README dịch trong `docs/README.*.md` vẫn là của Concat.

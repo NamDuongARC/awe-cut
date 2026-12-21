@@ -32,23 +32,25 @@
 [Setup]
 ; One id for the life of the product, so an install over an older one is
 ; an upgrade and not a second copy.
-AppId={{7B1E5C3A-3B9E-4F0B-9C6D-2F1D0C0A0C47}
-AppName=Concat
+; AWE Cut's own id, never Concat's: an AWE Cut install must not upgrade
+; or remove a Concat one beside it.
+AppId={{918CCD43-F65D-469A-B469-9BBB9BE09759}
+AppName=AWE Cut
 AppVersion={#Version}
-AppVerName=Concat {#Version}
-AppPublisher=Concat contributors
-AppPublisherURL=https://github.com/jub0t/Concat
-AppSupportURL=https://github.com/jub0t/Concat/issues
-AppUpdatesURL=https://github.com/jub0t/Concat/releases
-DefaultDirName={autopf}\Concat
-DefaultGroupName=Concat
+AppVerName=AWE Cut {#Version}
+AppPublisher=AWE
+AppPublisherURL=https://github.com/NamDuongARC/awe-cut
+AppSupportURL=https://github.com/NamDuongARC/awe-cut/issues
+AppUpdatesURL=https://github.com/NamDuongARC/awe-cut/releases
+DefaultDirName={autopf}\awecut
+DefaultGroupName=AWE Cut
 DisableProgramGroupPage=yes
 LicenseFile=..\..\LICENSE
 OutputDir={#Out}
-OutputBaseFilename=Concat-{#Version}-windows-{#Suffix}-setup
+OutputBaseFilename=awecut-{#Version}-windows-{#Suffix}-setup
 SetupIconFile=..\icons\concat.ico
-UninstallDisplayIcon={app}\concat.ico
-UninstallDisplayName=Concat
+UninstallDisplayIcon={app}\awecut.ico
+UninstallDisplayName=AWE Cut
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
@@ -106,25 +108,25 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "{#Stage}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\icons\concat.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\icons\concat.ico"; DestDir: "{app}"; DestName: "awecut.ico"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\Concat"; Filename: "{app}\concat.exe"; IconFilename: "{app}\concat.ico"
+Name: "{autoprograms}\AWE Cut"; Filename: "{app}\awecut.exe"; IconFilename: "{app}\awecut.ico"
 ; The way in when a graphics driver draws the window as coloured squares:
 ; it turns off Settings > General > Draw on the GPU, which that window hides.
-Name: "{autoprograms}\Concat (safe graphics)"; Filename: "{app}\concat.exe"; Parameters: "--software"; IconFilename: "{app}\concat.ico"
-Name: "{autodesktop}\Concat"; Filename: "{app}\concat.exe"; IconFilename: "{app}\concat.ico"; Tasks: desktopicon
+Name: "{autoprograms}\AWE Cut (safe graphics)"; Filename: "{app}\awecut.exe"; Parameters: "--software"; IconFilename: "{app}\awecut.ico"
+Name: "{autodesktop}\AWE Cut"; Filename: "{app}\awecut.exe"; IconFilename: "{app}\awecut.ico"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\concat.exe"; Description: "{cm:LaunchProgram,Concat}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\awecut.exe"; Description: "{cm:LaunchProgram,AWE Cut}"; Flags: nowait postinstall skipifsilent
 
 [CustomMessages]
 ; In English for every language: the vendored translations stay verbatim.
-RemoveLocalData=Remove Concat's downloaded models, caches and logs as well?%n%n%1%n%nYour settings are kept.
-RemoveLocalDataFailed=Could not remove all of Concat's local data:%n%n%1%n%nSome files may be in use. You can delete this folder manually.
+RemoveLocalData=Remove AWE Cut's downloaded models, caches and logs as well?%n%n%1%n%nYour settings are kept.
+RemoveLocalDataFailed=Could not remove all of AWE Cut's local data:%n%n%1%n%nSome files may be in use. You can delete this folder manually.
 
 [Code]
-// The models, caches and logs live in %LOCALAPPDATA%\app.concat.editor
+// The models, caches and logs live in %LOCALAPPDATA%\vn.awe.cut
 // (IDENTIFIER in concat-host's dirs.rs), apart from the program, and can
 // run to gigabytes (#850). Offer to take them out too, No by default, and
 // never in a silent uninstall. The settings in %APPDATA% stay.
@@ -134,7 +136,7 @@ var
 begin
   if CurUninstallStep = usPostUninstall then
   begin
-    DataDir := ExpandConstant('{localappdata}\app.concat.editor');
+    DataDir := ExpandConstant('{localappdata}\vn.awe.cut');
     if (not UninstallSilent) and DirExists(DataDir) then
       if SuppressibleMsgBox(FmtMessage(CustomMessage('RemoveLocalData'), [DataDir]),
           mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES then

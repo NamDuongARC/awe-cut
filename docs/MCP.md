@@ -8,16 +8,16 @@ Point your client at the Concat binary with the one argument `--mcp`.
 
 | System | Command |
 | --- | --- |
-| macOS | `/Applications/Concat.app/Contents/MacOS/concat` |
-| Windows (installed for you) | `%LOCALAPPDATA%\Programs\Concat\concat.exe` |
-| Windows (installed for everyone, or the .msi) | `C:\Program Files\Concat\concat.exe` |
-| Linux (.deb, .rpm, Arch) | `/usr/bin/concat` |
+| macOS | `/Applications/AWE Cut.app/Contents/MacOS/awecut` |
+| Windows (installed for you) | `%LOCALAPPDATA%\Programs\awecut\awecut.exe` |
+| Windows (installed for everyone, or the .msi) | `C:\Program Files\awecut\awecut.exe` |
+| Linux (.deb, .rpm, Arch) | `/usr/bin/awecut` |
 | Linux (AppImage) | the `.AppImage` file itself |
 
 **Claude Code:**
 
 ```sh
-claude mcp add concat -- /Applications/Concat.app/Contents/MacOS/concat --mcp
+claude mcp add awe-cut -- "/Applications/AWE Cut.app/Contents/MacOS/awecut" --mcp
 ```
 
 **Claude Desktop** (Settings > Developer > Edit Config, `claude_desktop_config.json`), and most other clients, which take the same shape:
@@ -25,15 +25,15 @@ claude mcp add concat -- /Applications/Concat.app/Contents/MacOS/concat --mcp
 ```json
 {
   "mcpServers": {
-    "concat": {
-      "command": "/Applications/Concat.app/Contents/MacOS/concat",
+    "awe-cut": {
+      "command": "/Applications/AWE Cut.app/Contents/MacOS/awecut",
       "args": ["--mcp"]
     }
   }
 }
 ```
 
-On Windows, write the path with doubled backslashes in JSON: `"C:\\Program Files\\Concat\\concat.exe"`.
+On Windows, write the path with doubled backslashes in JSON: `"C:\\Program Files\\awecut\\awecut.exe"`.
 
 ## How it reaches Concat
 

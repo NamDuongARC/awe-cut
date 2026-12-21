@@ -342,7 +342,7 @@ fn pacman_has_concat() -> bool {
 fn rpm_has_concat() -> bool {
     Path::new("/var/lib/rpm").exists()
         && Command::new("rpm")
-            .args(["-q", "concat"])
+            .args(["-q", "awecut"])
             .output()
             .is_ok_and(|output| output.status.success())
 }
