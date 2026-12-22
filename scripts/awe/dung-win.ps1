@@ -11,6 +11,7 @@
 # Cần sẵn trên máy: Visual Studio Build Tools 2022 (C++), Git for Windows, rustup, cmake, PowerShell 7,
 # Inno Setup 6, WiX (`wix` trên PATH, bản 5 hoặc 6). LLVM ở C:\llvm và Vulkan SDK ở C:\VulkanSDK:
 # -CaiCongCu cài hai thứ này từ bản cài ghim trong scripts/ci/deps.lock (kiểm digest), như workflow.
+# -KhoiMem: thử khói hỏng thì chỉ cảnh báo (ghi stage\THU-KHOI-HONG.txt), vẫn làm bộ cài.
 # -BoVulkan: dựng không có ggml-vulkan.dll (whisper chỉ chạy CPU), khi máy không có Vulkan SDK.
 # -TargetDir: thư mục target của cargo, mặc định D:\awecut-target (ổ C: của WINPC chật; bản dựng cần 20–30 GB),
 # dựng qua ổ T: gắn vào nó (ổ T: phải trống).
@@ -20,7 +21,8 @@
 param(
   [switch]$CaiCongCu,
   [switch]$BoVulkan,
-  [string]$TargetDir = "D:\awecut-target"
+  [string]$TargetDir = "D:\awecut-target",
+  [switch]$KhoiMem
 )
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
@@ -186,8 +188,17 @@ Get-ChildItem $dir | Format-Table Name, Length
 
 # ── Thử ─────────────────────────────────────────────────────────────────
 Say "thử khói (--version, --smoke, --smoke-export)"
-& scripts/ci/smoke-windows.ps1 -Bundle $dir
-if (-not $?) { throw "thử khói hỏng" }
+# Qua ssh, tiến trình không ở màn hình tương tác: cửa sổ lên được (--smoke) nhưng `--smoke-export` không tạo được
+# swapchain (DXGI 0x887A0022). -KhoiMem: lỗi thử khói chỉ là cảnh báo, vẫn làm bộ cài; phải thử khói lại
+# trong phiên có người đăng nhập màn hình trước khi phát bản.
+try {
+  & scripts/ci/smoke-windows.ps1 -Bundle $dir
+  if (-not $?) { throw "thử khói hỏng" }
+} catch {
+  if (-not $KhoiMem) { throw }
+  Write-Warning "THỬ KHÓI HỎNG (bỏ qua vì -KhoiMem): $_"
+  "smoke-failed: $_" | Out-File -FilePath stage\THU-KHOI-HONG.txt
+}
 
 $sevenZip = "$env:ProgramFiles\7-Zip\7z.exe"
 if (Test-Path $sevenZip) {
