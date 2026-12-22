@@ -90,4 +90,4 @@ whisper.dll                    48    0     0      0          0
 # the count shown, without the `~`, so the next library compiled for
 # Haswell fails the build.
 awecut.exe                     -     -     ~1000  -          -
-concat                         -     -     ~1000  -          -
+awecut                         -     -     ~1000  -          -
