@@ -12,7 +12,8 @@
 # Inno Setup 6, WiX (`wix` trên PATH, bản 5 hoặc 6). LLVM ở C:\llvm và Vulkan SDK ở C:\VulkanSDK:
 # -CaiCongCu cài hai thứ này từ bản cài ghim trong scripts/ci/deps.lock (kiểm digest), như workflow.
 # -BoVulkan: dựng không có ggml-vulkan.dll (whisper chỉ chạy CPU), khi máy không có Vulkan SDK.
-# -TargetDir: thư mục target của cargo, mặc định D:\awecut-target (ổ C: của WINPC chật; bản dựng cần 20–30 GB).
+# -TargetDir: thư mục target của cargo, mặc định D:\awecut-target (ổ C: của WINPC chật; bản dựng cần 20–30 GB),
+# dựng qua ổ T: gắn vào nó (ổ T: phải trống).
 # Thử khói trên CPU giả lập (Intel SDE) chỉ chạy khi máy có 7-Zip.
 # FFmpeg và ONNX Runtime tải vào thư mục repo (cũng kiểm digest), không cài vào máy.
 # Chưa ký Authenticode: AWE Cut chưa có chứng chỉ.
@@ -106,16 +107,26 @@ $env:ORT_DIR = $ortDir
 $env:PATH = "$ortDir\lib;$env:PATH"
 
 # ── Dựng ────────────────────────────────────────────────────────────────
-# Target ngắn và trên ổ có chỗ: đường dẫn của MSBuild cho bộ dựng shader Vulkan bên dưới nó vượt 260 ký tự
-# nếu target nằm sâu (FTK1011; workflow dùng subst T: cho việc này).
-if ($TargetDir.Length -gt 30) { throw "-TargetDir quá dài: MSBuild giới hạn 260 ký tự cho đường dẫn bên dưới nó" }
+# Đường dẫn của MSBuild cho bộ dựng shader Vulkan bên dưới target vượt 260 ký tự ngay cả dưới
+# D:\awecut-target (MSB4018 trên WINPC): dựng qua ổ T: gắn vào $TargetDir, như workflow (subst T:).
 New-Item -ItemType Directory -Force $TargetDir | Out-Null
-$env:CARGO_TARGET_DIR = $TargetDir
-Say "cargo build --profile app vào $TargetDir (lần đầu mất cỡ một giờ)"
-Push-Location src
-cargo build --profile app -p concat --target $target
-if ($LASTEXITCODE -ne 0) { throw "cargo build hỏng ($LASTEXITCODE)" }
-Pop-Location
+$drive = "T:"
+if (Test-Path "$drive\") {
+  if (-not ((subst) -match "^$drive\\: =>")) { throw "ổ $drive đang dùng cho việc khác" }
+  subst $drive /D | Out-Null
+}
+subst $drive $TargetDir
+if (-not (Test-Path "$drive\")) { throw "subst không gắn được $drive vào $TargetDir" }
+$env:CARGO_TARGET_DIR = "$drive\"
+try {
+  Say "cargo build --profile app vào $TargetDir qua $drive (lần đầu mất cỡ một giờ)"
+  Push-Location src
+  cargo build --profile app -p concat --target $target
+  if ($LASTEXITCODE -ne 0) { throw "cargo build hỏng ($LASTEXITCODE)" }
+  Pop-Location
+} finally {
+  subst $drive /D | Out-Null
+}
 $out = "$TargetDir\$target\app"
 
 # ── Gom thư mục ─────────────────────────────────────────────────────────
