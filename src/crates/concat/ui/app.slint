@@ -779,6 +779,7 @@ export component App inherits Window {
                 minimize => { root.titlebar-minimize(); }
                 close => { root.titlebar-close(); }
                 open-settings => { root.open-settings(); }
+                hub: root.hub;
                 signed-in: root.signed-in;
                 account-avatar: root.account-avatar;
                 account-clicked(at-x) => {
@@ -1148,6 +1149,8 @@ export component App inherits Window {
     // Signing in to the Hub, from the strip's account button, on the
     // launch screen as in the editor.
     in property <AccountSheetData> account;
+    /// Whether there is a Hub to sign in to: AWE's cloud, in AWE Cut.
+    in property <bool> hub;
     in property <bool> signed-in;
     in property <AvatarData> account-avatar;
     callback account-sign-in();

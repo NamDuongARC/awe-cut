@@ -1016,6 +1016,7 @@ impl Transcriber {
                     downloaded: dir.join(format!("ggml-{}.bin", model.id)).is_file(),
                 })
                 .chain(fast_model_status(dirs))
+                .chain(crate::scribe::status())
                 .collect(),
         })
     }
@@ -1032,6 +1033,10 @@ impl Transcriber {
         id: &str,
         mut progress: impl FnMut(DownloadProgress),
     ) -> Result<(), Halt> {
+        if id == crate::scribe::ID {
+            // Nothing to fetch: it hears on AWE's cloud.
+            return Ok(());
+        }
         let job = self.downloads.begin("model download")?;
         #[cfg(feature = "parakeet")]
         if id == crate::parakeet::ID {
@@ -1088,6 +1093,9 @@ impl Transcriber {
 
     /// Removes a downloaded model file, unless a transcription is using it.
     pub fn delete_model(&self, dirs: &AppDirs, id: &str) -> Result<(), String> {
+        if id == crate::scribe::ID {
+            return Err("Scribe goes when you sign out".into());
+        }
         #[cfg(feature = "parakeet")]
         if id == crate::parakeet::ID {
             if self.gate.is_busy() {
@@ -1139,6 +1147,12 @@ impl Transcriber {
     ) -> Result<Vec<Segment>, Halt> {
         let job = self.gate.begin("transcription")?;
         let cancel = job.cancel_handle();
+
+        // Scribe hears on AWE's cloud, with none of what follows.
+        if request.model_id == crate::scribe::ID {
+            let _ = recipe;
+            return crate::scribe::transcribe(dirs, request, &cancel, &mut progress);
+        }
 
         // The fast model chosen hears its own languages and hands the rest
         // to whisper; see `fast_hears`.

@@ -1985,7 +1985,13 @@ impl Studio {
             &models.caption_models,
             transcribers
                 .iter()
-                .map(|model| SharedString::from(model.name.as_str()))
+                .map(|model| {
+                    if model.id == concat_speech::scribe::ID {
+                        // Scribe's price and what there is to spend.
+                        return SharedString::from(self.account.scribe_row(&model.name));
+                    }
+                    SharedString::from(model.name.as_str())
+                })
                 .collect(),
         );
         sync(&models.caption_languages, self.captions.language_rows(self));
@@ -2112,6 +2118,10 @@ impl Studio {
         app.set_open_menu(self.open_menu);
 
         app.set_account(self.account.data());
+        // Whether there is a Hub at all is settled at launch, and this runs
+        // on every frame of playback.
+        static HUB: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        app.set_hub(*HUB.get_or_init(|| concat_host::account::Hub::new().available()));
         app.set_signed_in(self.account.signed_in());
         app.set_account_avatar(self.account.avatar());
     }
@@ -2803,12 +2813,37 @@ impl Studio {
                 } else {
                     name
                 };
-                vec![
-                    MenuItemData {
-                        label: who.into(),
+                let mut rows = vec![MenuItemData {
+                    label: who.into(),
+                    kind: MenuRow::Label,
+                    ..Default::default()
+                }];
+                // The wallet the cloud's voices and Scribe are paid from.
+                if let Some(balance) = self.account.balance() {
+                    // A line of its own, so it starts as a sentence does.
+                    let mut letters = balance.chars();
+                    let balance: String = letters
+                        .next()
+                        .map(|first| first.to_uppercase().chain(letters).collect())
+                        .unwrap_or_default();
+                    rows.push(MenuItemData {
+                        label: balance.into(),
                         kind: MenuRow::Label,
                         ..Default::default()
-                    },
+                    });
+                }
+                // Each package the cloud sells, ordered with a click and
+                // paid in the browser.
+                rows.extend(self.account.packages().iter().map(|package| {
+                    row(
+                        &format!("account-topup:{}", package.id),
+                        tf("cloud.topupWith", &[&package.label]),
+                        Glyph::Link,
+                        "",
+                        true,
+                    )
+                }));
+                rows.extend([
                     row(
                         "account-profile",
                         t("account.hubPage"),
@@ -2824,7 +2859,8 @@ impl Studio {
                         "",
                         true,
                     ),
-                ]
+                ]);
+                rows
             }
             _ => Vec::new(),
         }

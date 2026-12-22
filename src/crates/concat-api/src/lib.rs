@@ -1478,6 +1478,7 @@ impl Api {
             concat_speech::tts::Family::Kokoro => "kokoro".to_owned(),
             concat_speech::tts::Family::System => "system".to_owned(),
             concat_speech::tts::Family::Pocket => "pocket".to_owned(),
+            concat_speech::tts::Family::Cloud => "cloud".to_owned(),
         };
         Ok(ModelsInfo {
             transcribers: heard

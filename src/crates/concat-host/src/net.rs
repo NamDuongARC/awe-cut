@@ -184,6 +184,25 @@ pub fn post_json(
     })
 }
 
+/// A POST of `body`, of `kind` (a multipart form, say), to `url`, routed
+/// and retried as [`post_json`] is, and so to be one the server can take
+/// twice.
+pub fn post_bytes(
+    url: &str,
+    connect: Duration,
+    read: Duration,
+    trust: Trust,
+    prepare: &dyn Fn(ureq::Request) -> ureq::Request,
+    kind: &str,
+    body: &[u8],
+) -> Result<ureq::Response, Box<Failure>> {
+    through(url, &|route| {
+        prepare(agent(route, connect, read, trust).post(url))
+            .set("Content-Type", kind)
+            .send_bytes(body)
+    })
+}
+
 /// `send` through the proxy named for `url`, and directly when there is
 /// none or it cannot carry the request.
 fn through(

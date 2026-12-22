@@ -14,8 +14,19 @@
 //! a download wants - and comes back as a message. A Hub that is down,
 //! slow or talking nonsense leaves the button as it was and, at most, a
 //! sentence in the sheet the person opened themselves.
+//!
+//! In AWE Cut the Hub is AWE's cloud, and a sign-in is also a wallet: the
+//! cloud's voices and Scribe are paid from it in credit
+//! (`concat_host::cloud`). Signed in, this asks the cloud for the voices,
+//! the price list and the balance, offers them to the speech and captions
+//! sheets, and shows the balance in the account's menu. The cloud has no
+//! page to top up on: the menu lists its packages, and the one chosen is
+//! ordered and its payment page opened, as Creative Studio does. A read
+//! that runs out of credit says so, and where to top up
+//! ([`cloud_trouble`]).
 
 use concat_host::account::{self, Ending, Hub, Person, Progress, SignIn, Store};
+use concat_host::cloud::{self, Cloud, CloudError, Package, PriceList, Voice, Wallet};
 
 use crate::host::on_ui;
 use crate::i18n::{t, tf};
@@ -41,6 +52,22 @@ pub enum AccountMsg {
     OpenProfile,
     /// The menu's Sign out.
     SignOut,
+    /// Ask the cloud again for the balance: after a read it paid for, and
+    /// as the account's menu opens, after a top-up paid in the browser.
+    Refresh,
+    /// What the cloud said of the wallet, its voices, its prices and its
+    /// packages; each `None` where it did not answer, which leaves what was
+    /// known.
+    Learned {
+        wallet: Option<Wallet>,
+        voices: Option<Vec<Voice>>,
+        prices: Option<PriceList>,
+        packages: Option<Vec<Package>>,
+    },
+    /// The menu's top-up with this package, by its id.
+    Topup(String),
+    /// The order for it: its payment page, or why not.
+    Ordered(Result<String, CloudError>),
 }
 
 /// Who is signed in, and the sign-in under way if there is one.
@@ -60,6 +87,10 @@ pub struct AccountPane {
     /// its code, its end - is about a sheet that has moved on, perhaps to
     /// another sign-in: only the newest one's word is taken.
     attempt: u32,
+    /// The wallet, as the cloud last said.
+    wallet: Option<Wallet>,
+    /// What it can be topped up with.
+    packages: Vec<Package>,
 }
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
@@ -155,6 +186,64 @@ impl AccountPane {
                 let store = Store::system(&studio.host.dirs);
                 apart("sign-out", move || account::sign_out(&Hub::new(), &store));
             }
+            AccountMsg::Refresh => {
+                if self.person.is_some() {
+                    learn(studio, false);
+                }
+            }
+            // Signed out while the cloud was being asked: nothing it said
+            // is this person's any more.
+            AccountMsg::Learned { .. } if self.person.is_none() => {}
+            AccountMsg::Learned {
+                wallet,
+                voices,
+                prices,
+                packages,
+            } => {
+                if let Some(prices) = prices {
+                    cloud::remember_prices(prices);
+                }
+                if let Some(packages) = packages {
+                    self.packages = packages;
+                }
+                if wallet.is_some() {
+                    self.wallet = wallet;
+                }
+                if let Some(voices) = voices {
+                    cloud::remember_voices(voices);
+                    // The voice list is the settings' to build.
+                    studio.handle(Msg::Settings(crate::panes::settings::SettingsMsg::Rescan));
+                }
+            }
+            AccountMsg::Topup(package) => {
+                let dirs = studio.host.dirs.clone();
+                apart("top-up", move || {
+                    let ordered = match Cloud::kept(&dirs) {
+                        Some(cloud) => {
+                            let key = cloud::key("topup", &[&package], &cloud::nonce());
+                            cloud.order(&package, &key)
+                        }
+                        None => Err(CloudError::SignedOut),
+                    };
+                    on_ui(move |studio, _, _| {
+                        studio.handle(Msg::Account(AccountMsg::Ordered(ordered)));
+                    });
+                });
+            }
+            AccountMsg::Ordered(Ok(page)) => {
+                open(&page, studio);
+                studio.notify(&t("cloud.payInBrowser"), false);
+            }
+            AccountMsg::Ordered(Err(why)) => {
+                log::info!("cloud: no order: {why}");
+                let said = match why {
+                    CloudError::SignedOut => t("cloud.signIn"),
+                    // The cloud's own words, which are Vietnamese.
+                    CloudError::Refused { message, .. } if !message.is_empty() => message,
+                    _ => t("cloud.noOrder"),
+                };
+                studio.notify(&said, true);
+            }
         }
     }
 
@@ -183,12 +272,57 @@ impl AccountPane {
         }
     }
 
-    /// Who is signed in from here on, kept for the next launch's button.
+    /// Who is signed in from here on, kept for the next launch's button;
+    /// and the cloud's models offered, or taken away, to match.
     fn settle(&mut self, person: Option<Person>, studio: &mut Studio) {
         if studio.prefs.set_hub_person(person.as_ref()) {
             studio.prefs.save(&studio.host.dirs);
         }
+        let was = self.person.is_some();
         self.person = person;
+        cloud::set_signed_in(self.person.is_some());
+        if self.person.is_some() {
+            learn(studio, true);
+        } else {
+            self.wallet = None;
+            self.packages.clear();
+        }
+        if was != self.person.is_some() {
+            studio.handle(Msg::Settings(crate::panes::settings::SettingsMsg::Rescan));
+        }
+    }
+
+    /// The wallet, as the cloud last said, while someone is signed in.
+    pub fn wallet(&self) -> Option<Wallet> {
+        self.wallet.filter(|_| self.person.is_some())
+    }
+
+    /// What the wallet can be topped up with, while someone is signed in.
+    pub fn packages(&self) -> &[Package] {
+        if self.person.is_some() {
+            &self.packages
+        } else {
+            &[]
+        }
+    }
+
+    /// The balance as the menu and the estimates say it: "120 credit".
+    pub fn balance(&self) -> Option<String> {
+        self.wallet()
+            .map(|wallet| tf("cloud.balance", &[&credits(wallet.available_vnd)]))
+    }
+
+    /// Scribe's row in the captions sheet's model list: its name, what a
+    /// minute of sound costs, and what there is to spend.
+    pub fn scribe_row(&self, name: &str) -> String {
+        let price = cloud::prices()
+            .and_then(|prices| prices.scribe(60.0))
+            .map(|vnd| tf("cloud.perMinute", &[&dong(vnd)]));
+        std::iter::once(name.to_owned())
+            .chain(price)
+            .chain(self.balance())
+            .collect::<Vec<_>>()
+            .join(" · ")
     }
 
     pub fn signed_in(&self) -> bool {
@@ -233,6 +367,128 @@ impl AccountPane {
     }
 }
 
+/// Asks the cloud, on a thread of its own, for the wallet and - with
+/// `everything` - its voices, its prices and its packages.
+fn learn(studio: &Studio, everything: bool) {
+    let dirs = studio.host.dirs.clone();
+    apart("cloud", move || {
+        let kept = Cloud::kept(&dirs);
+        let packages = kept.as_ref().filter(|_| everything).and_then(|cloud| {
+            cloud
+                .packages()
+                .inspect_err(|why| log::info!("cloud: no packages: {why}"))
+                .ok()
+        });
+        let (wallet, voices) = match &kept {
+            Some(cloud) => (
+                cloud
+                    .wallet()
+                    .inspect_err(|why| log::info!("cloud: no balance: {why}"))
+                    .ok(),
+                everything
+                    .then(|| {
+                        cloud
+                            .voices()
+                            .inspect_err(|why| log::info!("cloud: no voices: {why}"))
+                            .ok()
+                    })
+                    .flatten(),
+            ),
+            None => {
+                log::info!("cloud: not asked: no sign-in is kept");
+                (None, None)
+            }
+        };
+        let prices = everything
+            .then(|| {
+                cloud::price_list(Hub::new().base())
+                    .inspect_err(|why| log::info!("cloud: no price list: {why}"))
+                    .ok()
+            })
+            .flatten();
+        on_ui(move |studio, _, _| {
+            studio.handle(Msg::Account(AccountMsg::Learned {
+                wallet,
+                voices,
+                prices,
+                packages,
+            }));
+        });
+    });
+}
+
+/// What the last read or hearing on the cloud ran into, said for the
+/// person: out of credit, with where to top up (the account's menu, as the
+/// cloud has no page for it); signed out; or an app too old, with its
+/// download page opened. `None` when the cloud refused nothing the person
+/// has to act on.
+pub fn cloud_trouble(studio: &mut Studio) -> Option<String> {
+    let trouble = cloud::take_refusal()?;
+    log::info!("cloud: {trouble}");
+    Some(match trouble {
+        CloudError::NoCredit { need_vnd, .. } => match need_vnd {
+            Some(need) => tf("cloud.noCreditNeeds", &[&dong(need)]),
+            None => t("cloud.noCredit"),
+        },
+        CloudError::SignedOut => {
+            // The Hub decides whether the sign-in has really ended.
+            studio.handle(Msg::Account(AccountMsg::Recall));
+            t("cloud.signIn")
+        }
+        CloudError::TooOld { download } => {
+            if let Some(page) = download {
+                open(&page, studio);
+            }
+            t("cloud.tooOld")
+        }
+        other => other.to_string(),
+    })
+}
+
+/// `vnd` đồng as the interface's language writes money: "8.720 đ".
+pub fn dong(vnd: i64) -> String {
+    dong_in(vnd, vietnamese())
+}
+
+/// `vnd` đồng as credits, a credit being 1,000 đ: "120", "0,5".
+pub fn credits(vnd: i64) -> String {
+    credits_in(vnd, vietnamese())
+}
+
+/// [`dong`], written the Vietnamese way or the English.
+fn dong_in(vnd: i64, vietnamese: bool) -> String {
+    format!("{} đ", grouped(vnd.max(0) as u64, vietnamese))
+}
+
+/// [`credits`], written the Vietnamese way or the English; tenths of a
+/// credit are shown, and less is left out.
+fn credits_in(vnd: i64, vietnamese: bool) -> String {
+    let tenths = vnd.max(0) / 100;
+    let whole = grouped((tenths / 10) as u64, vietnamese);
+    match tenths % 10 {
+        0 => whole,
+        tenth => format!("{whole}{}{tenth}", if vietnamese { ',' } else { '.' }),
+    }
+}
+
+/// `n` with its thousands marked: dots in Vietnamese, commas otherwise.
+fn grouped(n: u64, vietnamese: bool) -> String {
+    let mark = if vietnamese { '.' } else { ',' };
+    let digits = n.to_string();
+    let mut out = String::new();
+    for (index, digit) in digits.chars().enumerate() {
+        if index > 0 && (digits.len() - index) % 3 == 0 {
+            out.push(mark);
+        }
+        out.push(digit);
+    }
+    out
+}
+
+fn vietnamese() -> bool {
+    crate::i18n::current().starts_with("vi")
+}
+
 /// Runs `work` on a thread of its own, for a question to the Hub. A thread
 /// that will not start costs the question and nothing else.
 fn apart(what: &str, work: impl FnOnce() + Send + 'static) {
@@ -263,7 +519,21 @@ fn shown(url: &str) -> &str {
 
 #[cfg(test)]
 mod tests {
-    use super::shown;
+    use super::{credits_in, dong_in, shown};
+
+    #[test]
+    fn money_is_written_as_each_language_writes_it() {
+        assert_eq!(dong_in(8_720, true), "8.720 đ");
+        assert_eq!(dong_in(8_720, false), "8,720 đ");
+        assert_eq!(dong_in(1_234_567, true), "1.234.567 đ");
+        assert_eq!(dong_in(90, true), "90 đ");
+        assert_eq!(dong_in(-5, true), "0 đ");
+        assert_eq!(credits_in(120_000, true), "120");
+        assert_eq!(credits_in(120_590, true), "120,5");
+        assert_eq!(credits_in(1_500_000, false), "1,500");
+        assert_eq!(credits_in(500, false), "0.5");
+        assert_eq!(credits_in(99, false), "0");
+    }
 
     #[test]
     fn an_address_is_shown_without_its_scheme() {

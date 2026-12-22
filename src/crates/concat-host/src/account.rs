@@ -21,16 +21,19 @@ use serde::Deserialize;
 
 use crate::net::{Failure, Trust};
 
-/// Where the Hub is: nowhere, in AWE Cut. Concat's Hub at concatapp.com is
-/// that project's own service, and AWE has none of its own yet, so the
-/// sign-in and the library's packs stay off unless `CONCAT_HUB` names one.
-const HUB: &str = "";
+/// Where the Hub is: in AWE Cut, AWE's own cloud, the account and credit
+/// wallet AWE Creative Studio signs in to. It signs in the way Concat's
+/// Hub does - a code, approved in the browser - and adds what
+/// [`crate::cloud`] buys with credit. It has no library of packs: see
+/// [`Hub::has_library`]. `CONCAT_HUB` names another, for whoever is
+/// building one.
+pub(crate) const HUB: &str = "https://studio.awe.vn";
 
-/// Who Concat says it is when it asks for a code.
+/// Who AWE Cut says it is when it asks for a code.
 const CLIENT: &str = if cfg!(target_os = "android") {
-    "concat-android"
+    "awecut-android"
 } else {
-    "concat-desktop"
+    "awecut-desktop"
 };
 
 /// The system Concat says it runs on.
@@ -71,10 +74,16 @@ impl Hub {
         Hub { base }
     }
 
-    /// Whether there is a Hub to ask at all: AWE Cut has none unless
-    /// `CONCAT_HUB` names one.
+    /// Whether there is a Hub to ask at all.
     pub fn available(&self) -> bool {
         !self.base.is_empty()
+    }
+
+    /// Whether this Hub keeps a library of effect packs to sync. AWE's
+    /// cloud keeps accounts and credit, not packs, so the library is only
+    /// asked of a Hub `CONCAT_HUB` names: Concat's, or a copy of it.
+    pub fn has_library(&self) -> bool {
+        self.available() && self.base != HUB
     }
 
     /// A Hub at `base`, with no slash at its end.
@@ -85,7 +94,7 @@ impl Hub {
     }
 
     /// Where this Hub is, with no slash at its end.
-    pub(crate) fn base(&self) -> &str {
+    pub fn base(&self) -> &str {
         &self.base
     }
 
@@ -406,9 +415,10 @@ pub enum Store {
     File(PathBuf),
 }
 
-/// The name the sign-in is kept under in the system's store.
+/// The name the sign-in is kept under in the system's store: AWE Cut's own,
+/// so a Concat on the same machine keeps its own sign-in to its own Hub.
 #[cfg(any(target_os = "macos", windows))]
-const KEPT_AS: &str = "app.concat.editor.hub";
+const KEPT_AS: &str = "vn.awe.cut.hub";
 
 impl Store {
     /// The store for this machine; `dirs` is where the file goes on a
@@ -520,7 +530,7 @@ mod system {
 
     pub(super) fn save(token: &str) -> Result<(), String> {
         let mut target = wide(KEPT_AS);
-        let mut user = wide("Concat");
+        let mut user = wide("AWE Cut");
         let mut blob = token.as_bytes().to_vec();
         let size = u32::try_from(blob.len()).map_err(|_| "the sign-in is too long".to_owned())?;
         // SAFETY: CREDENTIALW is plain data, and all-zero is its empty value.
@@ -818,6 +828,28 @@ mod tests {
             Store::File(folder.path().join("deep").join("hub-sign-in")),
             folder,
         )
+    }
+
+    /// AWE Cut signs in to AWE's cloud, as itself, and asks it for no
+    /// packs: the library is Concat's Hub's alone.
+    #[test]
+    fn awe_cut_signs_in_to_awes_cloud_which_keeps_no_library() {
+        assert_eq!(HUB, "https://studio.awe.vn");
+        assert_eq!(
+            CLIENT,
+            if cfg!(target_os = "android") {
+                "awecut-android"
+            } else {
+                "awecut-desktop"
+            }
+        );
+        let awe = Hub::at("https://studio.awe.vn/");
+        assert!(awe.available());
+        assert!(!awe.has_library());
+        assert!(Hub::at("https://concatapp.com").has_library());
+        if std::env::var_os("CONCAT_HUB").is_none() {
+            assert_eq!(Hub::new().base(), HUB);
+        }
     }
 
     #[test]

@@ -122,6 +122,8 @@ fn reading_pace(family: Family) -> f32 {
         Family::Kokoro => 0.3,
         Family::Chatterbox => 1.6,
         Family::Pocket => 0.3,
+        // A round trip to the cloud and ElevenLabs's own pace.
+        Family::Cloud => 0.4,
     }
 }
 
@@ -561,6 +563,18 @@ impl SpeechPane {
             SpeechMsg::Progress(stage) => self.pace.report(stage),
             SpeechMsg::Finished(result) => {
                 self.running = false;
+                // A read on the cloud spent credit, or ran into why not.
+                let result = if self.family == Family::Cloud {
+                    studio.handle(Msg::Account(crate::panes::account::AccountMsg::Refresh));
+                    match *result {
+                        Err(Halt::Failed(error)) => Box::new(Err(Halt::Failed(
+                            crate::panes::account::cloud_trouble(studio).unwrap_or(error),
+                        ))),
+                        other => Box::new(other),
+                    }
+                } else {
+                    result
+                };
                 if let (Ok(_), Some((model, chars))) = (result.as_ref(), self.reading.take()) {
                     self.timings.keep(&model, self.pace.learned(chars));
                 }
@@ -793,20 +807,35 @@ impl SpeechPane {
         } else {
             self.offered()
                 .get(self.voice)
-                .map(|speaker| voice_label(&speaker.name).0)
+                .map(|speaker| spoken_name(speaker).0)
                 .unwrap_or_default()
         };
-        tf(
+        let about = tf(
             "speech.aboutInCharacters",
             &[&(whole / 60), &format!("{:02}", whole % 60), &voice, &chars],
-        )
+        );
+        if self.family != Family::Cloud {
+            return about;
+        }
+        // On the cloud, what it will cost and what there is to spend.
+        let price = concat_host::cloud::prices()
+            .and_then(|prices| prices.speech(chars))
+            .map(|vnd| tf("cloud.about", &[&crate::panes::account::dong(vnd)]));
+        std::iter::once(about)
+            .chain(price)
+            .chain(studio.account.balance())
+            .collect::<Vec<_>>()
+            .join(" · ")
     }
 
     /// Whether the chosen model reads at a speed of the sheet's choosing.
     /// Chatterbox does not: it reads at its own pace, and the sheet does
     /// not offer what the engine would ignore.
     pub fn reads_at_a_pace(&self) -> bool {
-        !matches!(self.family, Family::Chatterbox | Family::Pocket)
+        !matches!(
+            self.family,
+            Family::Chatterbox | Family::Pocket | Family::Cloud
+        )
     }
 
     /// The rate the request carries: the slider's, or 1 for a model that
@@ -824,7 +853,7 @@ impl SpeechPane {
     /// speakers.
     fn sample_voice(&self) -> Option<i32> {
         match self.family {
-            Family::System | Family::Kokoro => None,
+            Family::System | Family::Kokoro | Family::Cloud => None,
             Family::Chatterbox => Some(CHATTERBOX_CLONE),
             Family::Pocket => concat_speech::tts::pocket_clone(
                 self.language
@@ -935,6 +964,8 @@ impl SpeechPane {
             Family::Kokoro => DEFAULT_KOKORO_VOICE,
             Family::Chatterbox => DEFAULT_CHATTERBOX_VOICE,
             Family::Pocket => DEFAULT_POCKET_VOICE,
+            // The cloud's own choice leads its list.
+            Family::Cloud => offered.first().map_or(0, |voice| voice.id),
         };
         wanted
             .and_then(|id| offered.iter().position(|voice| voice.id == id))
@@ -963,7 +994,7 @@ impl SpeechPane {
     pub fn speaker_rows(&self) -> Vec<SharedString> {
         self.offered()
             .iter()
-            .map(|speaker| voice_label(&speaker.name).0.into())
+            .map(|speaker| spoken_name(speaker).0.into())
             .chain(
                 self.saved_rows()
                     .iter()
@@ -982,7 +1013,7 @@ impl SpeechPane {
                 if speaker.language.is_some() && self.language.is_some() {
                     capitalised(&voice_parts(&speaker.name).2).into()
                 } else {
-                    voice_label(&speaker.name).1.into()
+                    spoken_name(speaker).1.into()
                 }
             })
             .chain(
@@ -1004,7 +1035,7 @@ impl SpeechPane {
         self.offered()
             .iter()
             .map(|speaker| {
-                let name = voice_label(&speaker.name).0;
+                let name = spoken_name(speaker).0;
                 let picture = speaker
                     .avatar
                     .as_deref()
@@ -1045,6 +1076,7 @@ impl SpeechPane {
                 Family::Kokoro => t("speech.manyVoicesFast"),
                 Family::Chatterbox => t("speech.studioVoiceSlow"),
                 Family::Pocket => t("speech.quickVoiceFast"),
+                Family::Cloud => t("speech.cloudVoicesPaid"),
             })
             .map(SharedString::from)
             .collect()
@@ -1125,6 +1157,7 @@ impl SpeechPane {
                 Family::Kokoro => 1,
                 Family::Chatterbox => 2,
                 Family::Pocket => 3,
+                Family::Cloud => 4,
             },
             speed: self.speed,
             samples_offered: self.sample_voice().is_some(),
@@ -1411,6 +1444,20 @@ pub fn letter_avatar(name: &str) -> crate::ui::AvatarData {
 /// A voice's name and its second line, as the voice list says them.
 pub fn voice_names(name: &str) -> (String, String) {
     voice_label(name)
+}
+
+/// A voice's name and second line: the cloud's as ElevenLabs gives them,
+/// every other's as [`voice_label`] reads its name.
+fn spoken_name(speaker: &VoiceInfo) -> (String, String) {
+    if speaker.family == Family::Cloud {
+        let detail = speaker
+            .detail
+            .as_deref()
+            .map(capitalised)
+            .unwrap_or_default();
+        return (speaker.name.clone(), detail);
+    }
+    voice_label(&speaker.name)
 }
 
 /// "af_heart" as a person would say it: the name, and the accent and

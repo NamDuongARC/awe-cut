@@ -42,6 +42,9 @@ pub enum SettingsMsg {
     Restore,
     /// The sheet is asked for: the menu, the tray or the shortcut.
     Open,
+    /// The model lists built again: someone signed in to AWE's cloud or
+    /// out, which offers its models or takes them away.
+    Rescan,
     Close,
     PageChanged(i32),
     /// The Shortcuts page: a row asked to hold the next key it should
@@ -356,6 +359,7 @@ impl SettingsPane {
                 self.refresh(studio);
                 self.open = true;
             }
+            SettingsMsg::Rescan => self.refresh(studio),
             SettingsMsg::Close => {
                 // A row left listening when the sheet goes would take
                 // the next key anywhere in the window; it is put down
@@ -1102,15 +1106,20 @@ impl SettingsPane {
                     // reader's language; whisper's sizes by the engine's
                     // table.
                     let fast = model.id == concat_speech::parakeet::ID;
+                    let scribe = model.id == concat_speech::scribe::ID;
                     ModelState {
                         id: model.id.clone(),
                         name: if fast {
                             t("settings.fastCaptionsModel")
+                        } else if scribe {
+                            t("settings.scribeModel")
                         } else {
                             model.label.clone()
                         },
                         note: if fast {
                             t("settings.fastCaptionsModelNote")
+                        } else if scribe {
+                            t("settings.scribeModelNote")
                         } else {
                             model.blurb.clone()
                         },
@@ -1153,6 +1162,9 @@ impl SettingsPane {
                         }
                         concat_speech::tts::Family::System => {
                             (model.label.clone(), model.blurb.clone())
+                        }
+                        concat_speech::tts::Family::Cloud => {
+                            (t("settings.voiceCloud"), t("settings.voiceCloudNote"))
                         }
                     };
                     ModelState {

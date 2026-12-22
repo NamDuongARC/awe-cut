@@ -49,7 +49,8 @@ export struct SpeechSheetData {
     /// Row in the language list, whose voices the voice list offers; -1
     /// for a model whose voices read whatever they are given.
     language: int,
-    /// 0 the phone's own voice, 2 Chatterbox: which controls the model has.
+    /// 0 the phone's own voice, 1 Kokoro, 2 Chatterbox, 3 the quick voice,
+    /// 4 the cloud's voices: which controls the model has.
     family: int,
     /// The rate, 0.5..2; 1 is the voice's own. The phone's voice.
     speed: float,
@@ -518,10 +519,19 @@ export component SpeechForm inherits VerticalLayout {
             wrap: word-wrap;
         }
 
-        // Speed is the phone's voice's dial: Chatterbox and the quick
-        // voice read at their own pace, and a slider they would ignore is
-        // a lie.
-        if root.data.family != 2 && root.data.family != 3: DialogRow {
+        // The cloud's voices: read on AWE's cloud, paid in credit, at
+        // ElevenLabs's own pace.
+        if root.data.ready && root.data.family == 4: Text {
+            text: I18n.t("speech.cloudVoicesRead");
+            color: Theme.fg-muted;
+            font-size: Theme.fs-prose;
+            wrap: word-wrap;
+        }
+
+        // Speed is the phone's voice's dial: Chatterbox, the quick voice
+        // and the cloud's voices read at their own pace, and a slider they
+        // would ignore is a lie.
+        if root.data.family != 2 && root.data.family != 3 && root.data.family != 4: DialogRow {
             label: I18n.t("common.speed");
             Rail {
                 value <=> root.speed-v;
