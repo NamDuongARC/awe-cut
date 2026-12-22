@@ -104,7 +104,7 @@ A self-contained build for every platform AWE Cut ships on.
 
 | | Apple silicon | Intel / x86_64 | arm64 |
 |---|---|---|---|
-| macOS | `macos-arm64.dmg` | `macos-x86_64.dmg` | |
+| macOS | `macos-arm64.dmg` | | |
 | Windows | | `windows-x86_64-setup.exe`, `.msi` | |
 | Linux | | `linux-x86_64.deb`, `.rpm`, `x86_64.AppImage` | `linux-aarch64.deb`, `.rpm`, `aarch64.AppImage` |
 

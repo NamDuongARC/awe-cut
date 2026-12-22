@@ -58,7 +58,6 @@ TABLES = {
 # folder - a person downloads the thing they run.
 BUNDLES = [
     ("macos", "arm64", "dmg", "awecut-{v}-macos-arm64.dmg"),
-    ("macos", "x86_64", "dmg", "awecut-{v}-macos-x86_64.dmg"),
     ("linux", "x86_64", "deb", "awecut-{v}-linux-x86_64.deb"),
     ("linux", "x86_64", "rpm", "awecut-{v}-linux-x86_64.rpm"),
     ("linux", "x86_64", "appimage", "awecut-{v}-x86_64.AppImage"),

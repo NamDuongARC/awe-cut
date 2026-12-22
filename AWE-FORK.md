@@ -89,10 +89,22 @@ Chưa đăng nhập: không có model nào ở trên, mọi tính năng chạy t
 ## CI và phát hành
 
 - `build-app.yml` (chạy tay: `gh workflow run build-app.yml -R NamDuongARC/awe-cut --ref <nhánh>`) dựng
-  6 bản: Mac arm64/x86_64 (`.dmg`), Linux x86_64/aarch64 (`.deb`, `.rpm`, `.AppImage`, `.pkg.tar.zst`),
+  4 bản: Mac arm64 (`.dmg`), Linux x86_64/aarch64 (`.deb`, `.rpm`, `.AppImage`, `.pkg.tar.zst`),
   Windows x86_64 (`-setup.exe` của Inno, `.msi` của WiX). Mỗi bản được mở thử (`--version`, `--smoke`,
   `--smoke-export`) trước khi tải lên. Artifact tên `awecut-<platform>-<arch>`, giữ trong lượt chạy.
-  Một lượt mất khoảng 1–2 giờ; Mac Intel chậm nhất.
+  Một lượt mất khoảng 1–2 giờ.
+- **Mac Intel tạm bỏ** (Nam duyệt ngày 22/12/2026). Lượt build đầu (run 51029258530), máy `macos-15-intel`
+  hỏng ở bước "Codec libraries (macOS)": Homebrew không còn gói dựng sẵn (bottle) cho Intel, nên phải tự dựng
+  khoảng 12 gói từ mã nguồn rồi hỏng ở `brew link`. Mac Intel lại là phần nhỏ người dùng và là máy chậm nhất
+  (Concat phải dùng thin LTO riêng cho nó). Đã bỏ dòng ma trận, bước "ONNX Runtime (Intel macOS)",
+  "Thin LTO (Intel macOS)", phần chép `libonnxruntime.dylib` nạp lười, dòng dmg x86_64 trong `scripts/models.py`
+  và bảng tải trong `.github/release-notes.sh`. `scripts/ci/onnxruntime.sh` và `deps.lock` còn giữ mục
+  `osx-x86_64` cho dễ gộp từ Concat.
+  Muốn làm lại sau: dựng chéo `--target x86_64-apple-darwin` trên máy arm64 (`macos-15`), FFmpeg và thư viện codec
+  dựng cho x86_64 (Homebrew Intel cài dưới `/usr/local` chạy qua Rosetta: `arch -x86_64 /usr/local/bin/brew`,
+  hoặc tự dựng libvpx, svt-av1, opus, dav1d bằng `src/scripts/ffmpeg-macos.sh` với `-arch x86_64`), lấy lại
+  ONNX Runtime 1.23.2 nạp lười như Concat; smoke test chạy qua Rosetta. Hoặc ghép một bản universal bằng `lipo`.
+  Xem lại các bước đã bỏ trong lịch sử của `build-app.yml` (commit trước "drop the Intel Mac").
 - Thiếu secret ký số thì bước ký tự bỏ qua (Mac ký ad-hoc, Windows không ký), không làm đỏ build.
 - `release.yml` chạy khi push tag `v*` khớp version trong `src/Cargo.toml` (`v0.2.14` hoặc `v0.2.14-<hậu tố>`),
   chạy `ci.yml` rồi `build-app.yml`, và tạo **bản nháp** GitHub Release; người duyệt bấm Publish.
