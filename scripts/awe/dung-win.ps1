@@ -22,6 +22,7 @@ param(
   [string]$TargetDir = "D:\awecut-target"
 )
 $ErrorActionPreference = "Stop"
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
 $PSNativeCommandUseErrorActionPreference = $false
 function Say($text) { Write-Host "`n▸ $text" }
 $bash = "$env:ProgramFiles\Git\bin\bash.exe"
@@ -82,7 +83,8 @@ $deps = "$root\deps-win"
 New-Item -ItemType Directory -Force $deps | Out-Null
 if (-not (Test-Path "$deps\ffmpeg\bin")) {
   Say "FFmpeg (BtbN, LGPL, shared)"
-  Fetch ffmpeg-win64 "$deps\ffmpeg-win.zip"
+  # Đường dẫn tương đối, gạch chéo xuôi: với `\` sha256sum của Git Bash in thêm `\` trước mã băm.
+  Fetch ffmpeg-win64 deps-win/ffmpeg-win.zip
   Remove-Item -Recurse -Force "$deps\ffdl" -ErrorAction SilentlyContinue
   Expand-Archive "$deps\ffmpeg-win.zip" -DestinationPath "$deps\ffdl"
   Move-Item (Get-ChildItem "$deps\ffdl" -Directory | Select-Object -First 1).FullName "$deps\ffmpeg"
