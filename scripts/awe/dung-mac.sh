@@ -61,6 +61,11 @@ if [ "${AWE_FFMPEG_REBUILD:-0}" = 1 ] || [ ! -f "$FFMPEG/lib/libavcodec.dylib" ]
   src/scripts/ffmpeg-macos.sh "$FFMPEG"
 fi
 export FFMPEG_DIR="$FFMPEG"
+# Proc-macro (và build script) không strip: trên macOS 27 + Xcode 27, dylib proc-macro lớn bị strip ra
+# "mis-aligned LINKEDIT string pool", dyld không nạp, rustc báo E0463 "can't find crate for `zerocopy_derive`"
+# (cũng là lỗi E0463 slint_macros của profile quick). Chỉ là công cụ lúc dựng, không vào bản cài;
+# tệp chạy awecut vẫn strip như profile app viết.
+export CARGO_PROFILE_APP_BUILD_OVERRIDE_STRIP=false
 # ggml hỏi `@available(macOS 15, *)`; dưới deployment target đó câu hỏi cần compiler-rt (xem build-app.yml).
 export RUSTFLAGS="-C link-arg=$(xcrun clang --print-file-name=libclang_rt.osx.a)"
 
