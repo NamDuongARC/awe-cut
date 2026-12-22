@@ -29,7 +29,8 @@ riêng tệp chạy đã đổi thành `awecut`.
 | Tệp chạy | `awecut` (Windows `awecut.exe`), `[[bin]]` trong `src/crates/concat/Cargo.toml`; app id Linux `awecut` | `Cargo.toml`, `platform.rs` |
 | Đóng gói | Mac `AWE Cut.app` (bundle id `vn.awe.cut`); Windows cài vào thư mục `awecut`, AppId/UpgradeCode mới; Linux gói `awecut`, `/opt/awecut`, `/usr/bin/awecut`; tệp phát hành `awecut-<ver>-…`; manifest trỏ releases của fork | `build-app.yml`, `release.yml`, `assets/windows/*`, `assets/linux/nfpm.yaml`, `assets/arch/PKGBUILD`, `flake.nix`, `scripts/models.py`, `scripts/ci/*` |
 | Màn hình khởi động | bỏ thẻ link web, GitHub, Discord, Documentation, Report a problem; còn Keyboard shortcuts | `ui/start.slint` (`Links.desk`, `Links.news`) |
-| Dòng build, nhật ký, tên MCP hiển thị, User-Agent | AWE Cut | `machine.rs`, `concat-log`, `concat-mcp/protocol.rs`, `sysinfo.rs` |
+| Dòng build, nhật ký, tên MCP hiển thị, User-Agent, lời giới thiệu MCP gửi agent | AWE Cut | `machine.rs`, `concat-log`, `concat-mcp/protocol.rs`, `sysinfo.rs` |
+| CI trên fork | smoke và quét lệnh CPU theo tên `awecut`, nhật ký Windows ở `vn.awe.cut`; bot CLA chỉ chạy trên repo Concat; bản phát hành không dựng APK, ghi chú phát hành nói AWE Cut và cảnh báo khi chưa ký | `scripts/ci/isa-allow.txt`, `smoke-windows.ps1`, `terms.yml`, `release.yml`, `.github/release-notes.sh` |
 | README | README của AWE Cut; README của Concat ở `README.concat.md` | |
 
 Giữ nguyên có chủ ý:
@@ -72,14 +73,32 @@ Chưa đăng nhập: không có model nào ở trên, mọi tính năng chạy t
 - Nạp credit chưa thử với PayOS thật; chưa có màn theo dõi đơn nạp (số dư chỉ cập nhật khi mở lại menu tài khoản
   hoặc sau một lượt đọc).
 - Chuỗi giao diện mới chỉ có tiếng Anh và tiếng Việt; các ngôn ngữ khác đang để tiếng Anh.
-
-- Đóng gói đã đổi tên nhưng **chưa chạy thử trên CI**: lần phát hành đầu cần chạy `build-app.yml` và sửa lỗi nếu có.
-  `maintainer` trong `nfpm.yaml` đang để `AWE`, chưa có email.
-- `docs/MCP.md` đã đổi đường dẫn; lời giới thiệu MCP gửi agent (`concat-mcp`) vẫn nói "Concat".
+- ~~Đóng gói chưa chạy thử trên CI~~: xong, xem mục "CI và phát hành" bên dưới.
+  `maintainer` trong `nfpm.yaml` cố ý để `AWE`, không ghi email.
+- ~~Lời giới thiệu MCP gửi agent (`concat-mcp`) vẫn nói "Concat"~~: xong.
+- **Ký số và công chứng**: repo chưa có secret nào, nên bản Mac chỉ ký ad-hoc, chưa notarize
+  (Gatekeeper chặn lần mở đầu), bản Windows không ký (SmartScreen cảnh báo, Smart App Control chặn).
+  Cần: Apple Developer ID (`APPLE_CERTIFICATE_P12`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`,
+  `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD`) và chứng chỉ Authenticode
+  (`WINDOWS_CERTIFICATE_PFX`, `WINDOWS_CERTIFICATE_PASSWORD`). Thêm vào secret của repo là workflow tự ký.
 - Android và iOS (`android-native/`, package `app.concat.editor`, tệp `Concat-*.apk` trong `mobile.yml`).
 - Công tắc "New effects from AWE Cut" trong Cài đặt không còn tác dụng (studio.awe.vn không có thư viện gói); nên ẩn.
 - Icon thật do nhóm thiết kế vẽ.
 - Các README dịch trong `docs/README.*.md` vẫn là của Concat.
+
+## CI và phát hành
+
+- `build-app.yml` (chạy tay: `gh workflow run build-app.yml -R NamDuongARC/awe-cut --ref <nhánh>`) dựng
+  6 bản: Mac arm64/x86_64 (`.dmg`), Linux x86_64/aarch64 (`.deb`, `.rpm`, `.AppImage`, `.pkg.tar.zst`),
+  Windows x86_64 (`-setup.exe` của Inno, `.msi` của WiX). Mỗi bản được mở thử (`--version`, `--smoke`,
+  `--smoke-export`) trước khi tải lên. Artifact tên `awecut-<platform>-<arch>`, giữ trong lượt chạy.
+  Một lượt mất khoảng 1–2 giờ; Mac Intel chậm nhất.
+- Thiếu secret ký số thì bước ký tự bỏ qua (Mac ký ad-hoc, Windows không ký), không làm đỏ build.
+- `release.yml` chạy khi push tag `v*` khớp version trong `src/Cargo.toml` (`v0.2.14` hoặc `v0.2.14-<hậu tố>`),
+  chạy `ci.yml` rồi `build-app.yml`, và tạo **bản nháp** GitHub Release; người duyệt bấm Publish.
+  Tag có gạch nối là pre-release, trình cập nhật trong app bỏ qua. Repo fork đã mang sẵn các tag `v0.2.x`
+  của Concat, nên tag của AWE Cut phải khác chúng.
+- Android (`mobile.yml`) vẫn là app Concat, không dựng trong bản phát hành (biến repo `AWE_ANDROID=true` để bật lại).
 
 ## Gộp bản mới từ Concat
 
