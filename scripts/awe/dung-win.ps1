@@ -118,6 +118,25 @@ if (Test-Path "$drive\") {
 subst $drive $TargetDir
 if (-not (Test-Path "$drive\")) { throw "subst không gắn được $drive vào $TargetDir" }
 $env:CARGO_TARGET_DIR = "$drive\"
+# CMake dựng bằng Ninja, không bằng MSBuild: với CMake 4 (thư mục thử biên dịch CMakeScratch\TryCompile-…) tlog
+# của MSBuild cho bộ dựng shader Vulkan dài 264 ký tự ngay dưới T:\ (MSB4018), quá 260 khi Windows chưa bật
+# LongPathsEnabled. Ninja không ghi tlog. Ninja cần môi trường MSVC (cl trên PATH): lấy từ vcvars64.bat.
+# Dưới Ninja crate cmake tự viết CMAKE_CXX_FLAGS, mất /EHsc mặc định của CMake; đặt lại qua CXXFLAGS.
+$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+$vs = & $vswhere -latest -products * -property installationPath
+$vcvars = "$vs\VC\Auxiliary\Build\vcvars64.bat"
+if (-not (Test-Path $vcvars)) { throw "không thấy $vcvars" }
+foreach ($line in cmd /c "`"$vcvars`" >nul 2>&1 && set") {
+  if ($line -match '^([^=]+)=(.*)$') { Set-Item -Path "env:$($Matches[1])" -Value $Matches[2] }
+}
+if (-not (Get-Command cl.exe -ErrorAction SilentlyContinue)) { throw "vcvars64 không đưa cl.exe lên PATH" }
+if (-not (Get-Command ninja -ErrorAction SilentlyContinue)) { throw "thiếu ninja trên PATH" }
+$env:CMAKE_GENERATOR = "Ninja"
+$env:CXXFLAGS = "-EHsc"
+# Thư mục dựng whisper của lượt trước bằng MSBuild không đổi sang Ninja được (CMake báo khác generator): xoá.
+Get-ChildItem "$TargetDir\$target\app\build\whisper-rs-sys-*\out\build\CMakeCache.txt" -ErrorAction SilentlyContinue |
+  Where-Object { Select-String -Path $_.FullName -Pattern '^CMAKE_GENERATOR:INTERNAL=Visual Studio' -Quiet } |
+  ForEach-Object { Remove-Item -Recurse -Force $_.Directory.FullName }
 # Ổ subst chỉ thấy được trong phiên đăng nhập đã gắn nó: node MSBuild còn sống từ lượt ssh trước không thấy T:
 # (MSB4025 "Could not find a part of the path T:\..."), nên không dùng lại node.
 $env:MSBUILDDISABLENODEREUSE = "1"
@@ -149,8 +168,6 @@ foreach ($module in "x64", "sandybridge", "haswell") {
 }
 if (-not $BoVulkan -and -not (Test-Path "$dir\ggml-vulkan.dll")) { throw "thiếu ggml-vulkan.dll" }
 Copy-Item LICENSE, THIRD_PARTY_NOTICES.md $dir
-$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-$vs = & $vswhere -latest -products * -property installationPath
 $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC14*.CRT" -Directory |
   Sort-Object FullName -Descending | Select-Object -First 1
 if (-not $crt) { throw "không thấy thư mục Visual C++ redistributable x64 trong $vs" }
