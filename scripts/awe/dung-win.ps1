@@ -118,6 +118,9 @@ if (Test-Path "$drive\") {
 subst $drive $TargetDir
 if (-not (Test-Path "$drive\")) { throw "subst không gắn được $drive vào $TargetDir" }
 $env:CARGO_TARGET_DIR = "$drive\"
+# Ổ subst chỉ thấy được trong phiên đăng nhập đã gắn nó: node MSBuild còn sống từ lượt ssh trước không thấy T:
+# (MSB4025 "Could not find a part of the path T:\..."), nên không dùng lại node.
+$env:MSBUILDDISABLENODEREUSE = "1"
 try {
   Say "cargo build --profile app vào $TargetDir qua $drive (lần đầu mất cỡ một giờ)"
   Push-Location src
