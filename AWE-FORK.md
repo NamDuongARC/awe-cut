@@ -65,13 +65,12 @@ AWE Cut không gửi `X-Awe-App`, vì số phiên bản của nó khác Creative
 
 Chưa đăng nhập: không có model nào ở trên, mọi tính năng chạy trên máy vẫn như cũ.
 
+Đã thử với cloud thật ngày 22/12/2026 (cloud bản `17f99eb`): Nam đăng nhập và đọc giọng tiếng Việt chạy tốt.
+
 ## Chưa làm
 
 - Nạp credit chưa thử với PayOS thật; chưa có màn theo dõi đơn nạp (số dư chỉ cập nhật khi mở lại menu tài khoản
   hoặc sau một lượt đọc).
-- Các route đăng nhập thiết bị (`/api/auth/device/*`, `/api/app/v1/me`, `/api/app/v1/sign-out`) đã viết ở repo cloud
-  (commit `36578d9`) nhưng chưa deploy lên studio.awe.vn lúc viết (trả 404): đăng nhập thật và một lượt đọc giọng
-  tiếng Việt chưa thử, mới có test với cloud giả.
 - Chuỗi giao diện mới chỉ có tiếng Anh và tiếng Việt; các ngôn ngữ khác đang để tiếng Anh.
 
 - Đóng gói đã đổi tên nhưng **chưa chạy thử trên CI**: lần phát hành đầu cần chạy `build-app.yml` và sửa lỗi nếu có.
