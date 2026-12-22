@@ -343,6 +343,11 @@ impl CaptionsPane {
                         .keep(&subject.model, self.pace.learned(subject.windows));
                 }
                 let windows = subject.as_ref().map_or(0.0, |subject| subject.windows);
+                // Scribe was paid for, or ran into why not: the balance is
+                // asked for again either way.
+                let paid = subject
+                    .as_ref()
+                    .is_some_and(|subject| subject.model == concat_speech::scribe::ID);
                 match result {
                     Ok(segments) => {
                         let Some(subject) = subject else {
@@ -376,8 +381,19 @@ impl CaptionsPane {
                     Err(Halt::Failed(error)) => {
                         log::warn!("captions: a clip was not heard: {error}");
                         self.missed += 1;
-                        self.message = error;
+                        // Out of credit, signed out: every clip after this
+                        // one would run into it too, and is not tried.
+                        self.message = match crate::panes::account::cloud_trouble(studio) {
+                            Some(trouble) => {
+                                self.queue.clear();
+                                trouble
+                            }
+                            None => error,
+                        };
                     }
+                }
+                if paid {
+                    studio.handle(Msg::Account(crate::panes::account::AccountMsg::Refresh));
                 }
                 self.done += 1;
                 self.windows_done += windows;
@@ -1018,7 +1034,10 @@ impl CaptionsPane {
                 // whisper failing there costs the captions one run and never
                 // the editor (#673, #736, #715). CONCAT_TRANSCRIBE_IN_PROCESS
                 // keeps it here.
+                // Scribe hears on AWE's cloud, and why it could not is the
+                // window's to act on: it runs here.
                 if std::env::var_os("CONCAT_TRANSCRIBE_IN_PROCESS").is_none()
+                    && request.model_id != concat_speech::scribe::ID
                     && let Ok(program) = std::env::current_exe()
                     && let Some(heard) =
                         concat_speech::apart::transcribe(&program, &dirs, &request, report)

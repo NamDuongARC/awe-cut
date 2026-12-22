@@ -214,7 +214,8 @@ impl Studio {
     /// but the log: a Hub that does not answer costs nothing, and what was
     /// kept from an earlier launch is already loaded.
     pub fn sync_library(&mut self) {
-        if !self.prefs.syncs_library() || !concat_host::account::Hub::new().available() {
+        // AWE's cloud keeps no packs: the library is a Concat Hub's alone.
+        if !self.prefs.syncs_library() || !concat_host::account::Hub::new().has_library() {
             return;
         }
         let dirs = self.host.dirs.clone();

@@ -2904,6 +2904,11 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     app.on_menu_opened(on_window!(|state, index: i32| {
         state.open_menu = index;
         state.menu_bar_token += 1;
+        // The account's menu shows the balance: as it was after a top-up
+        // paid in the browser, not as it was at launch.
+        if index == 3 {
+            state.handle(Msg::Account(AccountMsg::Refresh));
+        }
     }));
     app.on_app_menu_selected({
         move |action| {
@@ -2940,6 +2945,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                         "settings" => state.handle(Msg::Settings(SettingsMsg::Open)),
                         "account-profile" => state.handle(Msg::Account(AccountMsg::OpenProfile)),
                         "account-sign-out" => state.handle(Msg::Account(AccountMsg::SignOut)),
+
                         "undo" => state.undo(),
                         "redo" => state.redo(),
                         "snap" => state.handle(Msg::Timeline(TimelineMsg::SnapToggled)),
@@ -3001,7 +3007,12 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                         "close-project" => {
                             let _ = state.close_project();
                         }
-                        _ => {}
+                        // The account menu's packages: one row each.
+                        other => {
+                            if let Some(package) = other.strip_prefix("account-topup:") {
+                                state.handle(Msg::Account(AccountMsg::Topup(package.to_owned())));
+                            }
+                        }
                     }
                 }
                 if action == "close-window" {

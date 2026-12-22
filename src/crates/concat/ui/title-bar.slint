@@ -162,9 +162,9 @@ export component TitleBar inherits Rectangle {
     /// letter in its circle, and opens their menu. Nobody: a head and
     /// shoulders, and it opens the sign-in.
     in property <bool> signed-in;
-    /// Whether there is a Hub to sign in to. AWE Cut has none of its own
-    /// yet, and Concat's is that project's service, so the account button
-    /// stays hidden.
+    /// Whether there is a Hub to sign in to: AWE's cloud, studio.awe.vn,
+    /// whose account pays for the Vietnamese voices and Scribe. Hidden
+    /// only when no Hub is set at all.
     in property <bool> hub: false;
     in property <AvatarData> account-avatar;
     /// The account button was pressed; where it starts in the strip, for

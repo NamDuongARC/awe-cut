@@ -92,7 +92,12 @@ pub fn activity(msg: &Msg) -> Option<Activity> {
         )
         // Who signed in is nothing the log needs; the host says that it
         // happened.
-        | Msg::Account(account::AccountMsg::Progress(..) | account::AccountMsg::Recalled(_))
+        // Nor the wallet, the voices and the prices the cloud gave.
+        | Msg::Account(
+            account::AccountMsg::Progress(..)
+            | account::AccountMsg::Recalled(_)
+            | account::AccountMsg::Learned { .. },
+        )
         | Msg::Export(ExportMsg::Progress { .. })
         | Msg::Captions(CaptionsMsg::Progress(_))
         | Msg::Speech(SpeechMsg::Progress(_))

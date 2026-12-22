@@ -53,6 +53,10 @@ pub enum Family {
     Pocket,
     /// The phone's own text-to-speech engine, in the phone's voice.
     System,
+    /// ElevenLabs's voices, read on AWE's cloud and paid in credit: the
+    /// ones that speak Vietnamese. Offered while someone is signed in; see
+    /// [`concat_host::cloud`].
+    Cloud,
 }
 
 /// The phone's voice, as a model id: there is nothing to download, and the
@@ -64,6 +68,36 @@ pub const KOKORO_ID: &str = "kokoro-82m-v1.0";
 
 /// The quick voice's model id, whether or not this build reads with it.
 pub const POCKET_ID: &str = "pocket-tts";
+
+/// ElevenLabs's voices on AWE's cloud, as a model id: nothing to download,
+/// and on offer while someone is signed in.
+pub const CLOUD_ID: &str = "elevenlabs-cloud";
+
+/// Where the cloud's voices' ids start. ElevenLabs names a voice with a
+/// string; the voice list here counts in numbers, so each is given one
+/// from its string ([`cloud_voice_id`]), the same at every launch, so the
+/// voice chosen last time is found again.
+const CLOUD_VOICES: i32 = 1_000_000_000;
+
+/// The number a voice of the cloud's goes by here.
+pub fn cloud_voice_id(voice: &str) -> i32 {
+    // FNV-1a, folded under a billion: stable, and never one of the tables'.
+    let mut hash: u32 = 0x811c_9dc5;
+    for byte in voice.bytes() {
+        hash = (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193);
+    }
+    CLOUD_VOICES + (hash % 1_000_000_000) as i32
+}
+
+/// The cloud's voice that goes by `voice` here, among those last listed.
+fn cloud_voice(voice: i32) -> Option<concat_host::cloud::Voice> {
+    if voice < CLOUD_VOICES {
+        return None;
+    }
+    concat_host::cloud::voices()
+        .into_iter()
+        .find(|offered| cloud_voice_id(&offered.id) == voice)
+}
 
 /// The language the quick voice is downloaded with, and reads in when
 /// none is chosen.
@@ -77,6 +111,8 @@ pub fn family_of(id: &str) -> Family {
         Family::Kokoro
     } else if id == POCKET_ID {
         Family::Pocket
+    } else if id == CLOUD_ID {
+        Family::Cloud
     } else {
         Family::Chatterbox
     }
@@ -137,6 +173,13 @@ const KNOWN_MODELS: &[KnownModel] = &[
         label: "Quick voice",
         blurb: "Reads in any voice from a few seconds of it, quicker than it plays on most computers. English, German, Spanish, Italian and Portuguese; a language comes down the first time you read in it.",
         approx_bytes: crate::pocket::BYTES,
+    },
+    #[cfg(not(target_os = "android"))]
+    KnownModel {
+        id: CLOUD_ID,
+        label: "Vietnamese voices (AWE)",
+        blurb: "ElevenLabs's voices, which read Vietnamese, on AWE's cloud: paid in credit from your studio.awe.vn account.",
+        approx_bytes: 0,
     },
     KnownModel {
         id: SYSTEM_ID,
@@ -276,6 +319,8 @@ pub fn voice_family(voice: i32) -> Option<Family> {
         Some(Family::Pocket)
     } else if SYSTEM_VOICES.iter().any(|(id, _)| *id == voice) {
         Some(Family::System)
+    } else if cloud_voice(voice).is_some() {
+        Some(Family::Cloud)
     } else {
         None
     }
@@ -326,6 +371,7 @@ fn model_dir(dirs: &AppDirs, id: &str) -> Result<PathBuf, String> {
 fn model_downloaded(dirs: &AppDirs, id: &str) -> bool {
     match family_of(id) {
         Family::System => system_voice().is_some(),
+        Family::Cloud => concat_host::cloud::signed_in(),
         #[cfg(feature = "kokoro")]
         Family::Kokoro => model_dir(dirs, id).is_ok_and(|dir| crate::kokoro::installed(&dir)),
         #[cfg(not(feature = "kokoro"))]
@@ -347,9 +393,13 @@ fn model_downloaded(dirs: &AppDirs, id: &str) -> bool {
 }
 
 /// Whether this build offers a model at all: the phone's voice only where
-/// a phone handed one over.
+/// a phone handed one over, the cloud's only while someone is signed in.
 fn offered(id: &str) -> bool {
-    family_of(id) != Family::System || system_voice().is_some()
+    match family_of(id) {
+        Family::System => system_voice().is_some(),
+        Family::Cloud => concat_host::cloud::signed_in(),
+        _ => true,
+    }
 }
 
 /// One model, as the settings panel shows it.
@@ -394,6 +444,10 @@ pub struct VoiceInfo {
     /// with a picture of their own.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub avatar: Option<String>,
+    /// What the voice list says under the name, where the name does not
+    /// say it: a cloud voice's gender, accent and what it suits.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
 }
 
 /// A recording to read in the voice of: the clip the sheet was given.
@@ -578,6 +632,7 @@ impl Speech {
                             language: None,
                             family: Family::Chatterbox,
                             avatar: None,
+                            detail: None,
                         }),
                 )
                 .chain(kokoro_voices())
@@ -591,8 +646,10 @@ impl Speech {
                             language: None,
                             family: Family::System,
                             avatar: None,
+                            detail: None,
                         }),
                 )
+                .chain(cloud_voices())
                 .collect(),
         })
     }
@@ -610,7 +667,7 @@ impl Speech {
         let cancel = job.cancel_flag();
         let destination = model_dir(dirs, id)?;
         match family_of(id) {
-            Family::System => Ok(()),
+            Family::System | Family::Cloud => Ok(()),
             #[cfg(feature = "kokoro")]
             Family::Kokoro => crate::kokoro::download(&destination, cancel, &mut progress),
             #[cfg(not(feature = "kokoro"))]
@@ -656,6 +713,9 @@ impl Speech {
     pub fn delete_model(&self, dirs: &AppDirs, id: &str) -> Result<(), String> {
         if family_of(id) == Family::System {
             return Err("the phone's voice is part of the phone".to_owned());
+        }
+        if family_of(id) == Family::Cloud {
+            return Err("the cloud's voices go when you sign out".to_owned());
         }
         let dir = model_dir(dirs, id)?;
         let mut engine = self
@@ -757,7 +817,9 @@ impl Speech {
         };
 
         let dir = model_dir(dirs, &request.model_id)?;
-        if !model_downloaded(dirs, &request.model_id) {
+        // The cloud's voices need a sign-in, which the read asks for itself
+        // and, signed out, says so in words the window acts on.
+        if family != Family::Cloud && !model_downloaded(dirs, &request.model_id) {
             return Err(format!(
                 "model {} is not downloaded - see Settings > Speech",
                 request.model_id
@@ -782,8 +844,25 @@ impl Speech {
             .duration_since(std::time::UNIX_EPOCH)
             .map(|elapsed| elapsed.as_millis())
             .unwrap_or(0);
-        let voice_name = voice_name(request.voice).unwrap_or("voice");
+        let voice_name = match family {
+            Family::Cloud => "elevenlabs",
+            _ => voice_name(request.voice).unwrap_or("voice"),
+        };
         let file = out_dir.join(format!("speech-{voice_name}-{stamp}.wav"));
+
+        if family == Family::Cloud {
+            let duration =
+                speak_in_the_cloud(dirs, request.voice, text, &file, &cancel, &mut progress)?;
+            log::info!(
+                "tts: wrote {} ({duration:.2}s) in {:.1}s",
+                file.display(),
+                started.elapsed().as_secs_f32()
+            );
+            return Ok(SpeakResult {
+                path: file.to_string_lossy().into_owned(),
+                duration,
+            });
+        }
 
         if family == Family::Kokoro {
             #[cfg(feature = "kokoro")]
@@ -1090,10 +1169,102 @@ fn kokoro_voices() -> Vec<VoiceInfo> {
             language: Some(voice.language.code().to_owned()),
             family: Family::Kokoro,
             avatar: None,
+            detail: None,
         })
         .collect();
     #[cfg(not(feature = "kokoro"))]
     Vec::new()
+}
+
+/// The cloud's voices, while someone is signed in: they read whatever
+/// language they are given, Vietnamese among them.
+fn cloud_voices() -> Vec<VoiceInfo> {
+    if !offered(CLOUD_ID) {
+        return Vec::new();
+    }
+    let mut voices = concat_host::cloud::voices();
+    // The cloud's own choice first, where it made one.
+    voices.sort_by_key(|voice| !voice.default);
+    voices
+        .into_iter()
+        .map(|voice| VoiceInfo {
+            id: cloud_voice_id(&voice.id),
+            name: voice.name,
+            language: None,
+            family: Family::Cloud,
+            avatar: None,
+            detail: (!voice.about.is_empty()).then(|| voice.about.join(", ")),
+        })
+        .collect()
+}
+
+/// A pause laid between the pieces a long script is read in, as a reader
+/// takes a breath between paragraphs.
+const CLOUD_BREATH: f64 = 0.25;
+
+/// Reads `text` in the cloud's `voice` into `file`: in pieces of the most
+/// the cloud takes at once, each charged under a key of its own - the
+/// same if it is sent again, new for the next read. Returns the seconds
+/// written.
+fn speak_in_the_cloud(
+    dirs: &AppDirs,
+    voice: i32,
+    text: &str,
+    file: &Path,
+    cancel: &std::sync::atomic::AtomicBool,
+    progress: &mut dyn FnMut(JobStage),
+) -> Result<f64, Halt> {
+    use concat_host::cloud;
+    let voice = cloud_voice(voice).ok_or("that voice is no longer offered by AWE's cloud")?;
+    let signed_in = cloud::Cloud::signed_in(dirs).map_err(|error| error.to_string())?;
+    let limit = cloud::prices().map_or(cloud::SPEECH_PIECE, |prices| prices.speech_piece());
+    let parts = pieces(text, limit);
+    let nonce = cloud::nonce();
+    let rate = cloud::SPEECH_RATE;
+    let mut samples: Vec<f32> = Vec::new();
+    let mut charged = 0;
+    for (index, part) in parts.iter().enumerate() {
+        if cancel.load(Ordering::Relaxed) {
+            return Err(Halt::Cancelled);
+        }
+        let share = 1.0 / parts.len() as f32;
+        progress(JobStage::Working {
+            done: index as f32 * share,
+            next: (index + 1) as f32 * share,
+        });
+        let key = cloud::key(
+            "tts",
+            &[
+                cloud::SPEECH_MODEL,
+                &voice.id,
+                &cloud::speech_body(part).to_string(),
+                &index.to_string(),
+            ],
+            &nonce,
+        );
+        let spoken = signed_in
+            .speak(&voice.id, part, &key)
+            .map_err(|error| error.to_string())?;
+        charged += spoken.price_vnd.unwrap_or(0);
+        if index > 0 {
+            samples.extend(std::iter::repeat_n(
+                0.0,
+                (CLOUD_BREATH * f64::from(rate)) as usize,
+            ));
+        }
+        samples.extend(spoken.samples);
+    }
+    log::info!(
+        "tts: AWE's cloud read {} piece(s) in {}, for {charged} đ",
+        parts.len(),
+        voice.name
+    );
+    if samples.is_empty() {
+        return Err("the cloud's voice produced no audio for this text".into());
+    }
+    std::fs::write(file, wav_bytes(&samples, rate))
+        .map_err(|error| format!("could not write {}: {error}", file.display()))?;
+    Ok(samples.len() as f64 / f64::from(rate))
 }
 
 /// The quick voice's voices, each with its language, where this build has
@@ -1110,6 +1281,7 @@ fn pocket_voices() -> Vec<VoiceInfo> {
             language: Some((*code).to_owned()),
             family: Family::Pocket,
             avatar: None,
+            detail: None,
         })
         .collect()
 }
@@ -1323,6 +1495,34 @@ fn reference_samples(dir: &Path, request: &SpeakRequest) -> Result<Vec<f32>, Str
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A cloud voice keeps its number from launch to launch, and the
+    /// number is never one of the voices this machine reads with.
+    #[test]
+    fn a_cloud_voice_goes_by_the_same_number_every_time() {
+        let rachel = cloud_voice_id("21m00Tcm4TlvDq8ikWAM");
+        assert_eq!(rachel, cloud_voice_id("21m00Tcm4TlvDq8ikWAM"));
+        assert_ne!(rachel, cloud_voice_id("21m00Tcm4TlvDq8ikWAN"));
+        for id in [
+            "",
+            "a",
+            "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+        ] {
+            assert!(cloud_voice_id(id) >= CLOUD_VOICES);
+        }
+        let tables = CHATTERBOX_VOICES
+            .iter()
+            .map(|(id, _, _)| *id)
+            .chain(POCKET_VOICES.iter().map(|(id, _, _, _)| *id))
+            .chain(SYSTEM_VOICES.iter().map(|(id, _)| *id));
+        for id in tables {
+            assert!(id < CLOUD_VOICES);
+        }
+        assert_eq!(family_of(CLOUD_ID), Family::Cloud);
+        // Not signed in, no cloud voice is known by its number.
+        concat_host::cloud::set_signed_in(false);
+        assert_eq!(voice_family(rachel), None);
+    }
 
     /// Text longer than the phone reads at once is cut at sentences where
     /// one fits and at spaces where none does, never mid-word, and nothing

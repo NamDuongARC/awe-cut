@@ -27,6 +27,7 @@ pub mod caption_styles;
 pub mod captions;
 pub mod cards;
 pub mod carried;
+pub mod cloud;
 pub mod consolidate;
 #[cfg(test)]
 mod consolidate_tests;

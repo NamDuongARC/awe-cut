@@ -10,6 +10,10 @@
 //! - [`tts`] - Chatterbox on the desktop, and the phone's own voice on
 //!   Android, turn typed narration into a WAV in the project folder.
 //!
+//! Signed in to AWE's cloud, two more go out over the network and are paid
+//! in credit: ElevenLabs's voices, which read Vietnamese, as a family of
+//! [`tts`], and Scribe ([`scribe`]) as a captions model.
+//!
 //! Both download their models on demand into the app's data directory and
 //! never bundle them. Both are one-at-a-time: a [`concat_host::SingleFlight`]
 //! refuses a second concurrent run rather than letting two share a cancel
@@ -32,6 +36,7 @@ pub mod kokoro;
 pub mod parakeet;
 #[cfg(feature = "pocket")]
 pub mod pocket;
+pub mod scribe;
 pub mod transcribe;
 pub mod tts;
 #[cfg(feature = "isolate")]

@@ -25,6 +25,8 @@ LOCALES = ROOT / "src" / "crates" / "concat" / "locales"
 
 NAME = "AWE Cut"
 REPO = "NamDuongARC/awe-cut"
+# Where the account and its credit are: AWE's cloud.
+CLOUD = "studio.awe.vn"
 
 # Keys whose words name Concat the project, in every language.
 KEEP = {
@@ -43,6 +45,34 @@ OVERRIDES = {
     "start.onTheWebNote": {
         "*": f"Source code, releases and bug reports. Open github.com/{REPO}",
         "vi": f"Mã nguồn, bản phát hành và báo lỗi. Mở github.com/{REPO}",
+    },
+    # The account is AWE's, at studio.awe.vn, the one AWE Creative Studio
+    # signs in to: not a Hub of AWE Cut's own.
+    "account.asking": {
+        "*": f"Getting a code from {CLOUD}…",
+        "vi": f"Đang lấy mã từ {CLOUD}…",
+    },
+    "account.denied": {
+        "*": f"The sign-in was turned down on {CLOUD}.",
+        "vi": f"Yêu cầu đăng nhập đã bị từ chối trên {CLOUD}.",
+    },
+    "account.failed": {
+        "*": f"{CLOUD} could not be reached. Check your connection, or try again later.",
+        "vi": f"Không kết nối được {CLOUD}. Hãy kiểm tra kết nối hoặc thử lại sau.",
+    },
+    "account.hubPage": {
+        "*": f"My account on {CLOUD}",
+        "vi": f"Tài khoản của tôi trên {CLOUD}",
+    },
+    "account.signInTitle": {
+        "*": f"Sign in with your {CLOUD} account",
+        "vi": f"Đăng nhập bằng tài khoản {CLOUD}",
+    },
+    "account.optional": {
+        "*": "Signing in is optional. Everything on this computer works without it; "
+        "signed in, the Vietnamese voices and Scribe captions are paid in credit.",
+        "vi": "Không bắt buộc đăng nhập. Mọi tính năng chạy trên máy vẫn dùng được; "
+        "đăng nhập thì có thêm giọng đọc tiếng Việt và phụ đề Scribe, trả bằng credit.",
     },
 }
 
