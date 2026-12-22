@@ -6,7 +6,8 @@
 # Mã nguồn đi bằng git bundle (WINPC không cần quyền vào GitHub). Dựng ở C:\Users\AWE\projects\awe-cut
 # (clone mới nếu chưa có, chuyển sang nhánh hiện tại nếu có), bằng scripts/awe/dung-win.ps1; các tham số
 # chuyển thẳng cho script đó. Log ở C:\Users\AWE\projects\dung-awecut.log.
-# Ra dist/awecut-<ver>-windows-x86_64-setup.exe và .msi.
+# Ra dist/awecut-<ver>-windows-x86_64-setup.exe và .msi. Target của cargo mặc định ở D:\awecut-target.
+# Cần PowerShell 7 (`pwsh` trên PATH) trên WINPC.
 set -euo pipefail
 HOST="${WINPC_HOST:-WINPC}"
 REMOTE=/c/Users/AWE/projects
@@ -38,7 +39,7 @@ else
 fi
 cd awe-cut
 git log --oneline -1
-"/c/Program Files/PowerShell/7/pwsh.exe" -NoProfile -ExecutionPolicy Bypass -File scripts/awe/dung-win.ps1 $ARGS
+pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/awe/dung-win.ps1 $ARGS
 SH
 scp -q "$TMP/dung.sh" "$HOST:C:/Users/AWE/projects/dung-awecut.sh"
 
