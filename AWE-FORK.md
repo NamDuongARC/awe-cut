@@ -76,7 +76,8 @@ Chưa đăng nhập: không có model nào ở trên, mọi tính năng chạy t
 - ~~Đóng gói chưa chạy thử trên CI~~: xong, xem mục "CI và phát hành" bên dưới.
   `maintainer` trong `nfpm.yaml` cố ý để `AWE`, không ghi email.
 - ~~Lời giới thiệu MCP gửi agent (`concat-mcp`) vẫn nói "Concat"~~: xong.
-- **Ký số và công chứng**: repo chưa có secret nào, nên bản Mac chỉ ký ad-hoc, chưa notarize
+- **Ký số Windows**: bản dựng trên máy đã ký Developer ID và công chứng cho Mac; Windows chưa có chứng chỉ Authenticode.
+  Trên GitHub Actions (đang tắt) repo chưa có secret nào, nên bản Mac từ CI chỉ ký ad-hoc, chưa notarize
   (Gatekeeper chặn lần mở đầu), bản Windows không ký (SmartScreen cảnh báo, Smart App Control chặn).
   Cần: Apple Developer ID (`APPLE_CERTIFICATE_P12`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`,
   `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_PASSWORD`) và chứng chỉ Authenticode
@@ -86,7 +87,31 @@ Chưa đăng nhập: không có model nào ở trên, mọi tính năng chạy t
 - Icon thật do nhóm thiết kế vẽ.
 - Các README dịch trong `docs/README.*.md` vẫn là của Concat.
 
-## CI và phát hành
+## Dựng bản cài trên máy
+
+GitHub Actions của repo đã tắt (hạn mức miễn phí không đủ, Nam quyết 22/12/2026). Bản cài dựng tay, ra `dist/`
+(git bỏ qua). Các bước chép từ `build-app.yml`, nên khi sửa workflow thì sửa luôn script.
+
+- **Mac Apple Silicon**: `scripts/awe/dung-mac.sh` trên máy Mac arm64 → `dist/awecut-<ver>-macos-arm64.dmg`.
+  Dựng FFmpeg LGPL (lần đầu), chạy `cargo build --profile app`, gói `.app`, ký Developer ID "Bao Dao Huu (4T32X5U9L9)"
+  với hardened runtime, làm dmg, công chứng bằng khoá API ở `~/.awe-signing/notary.env` (dùng chung với Creative Studio),
+  gắn vé, rồi thử khói trên `.app` và trên app trong dmg. `AWE_MAC_ADHOC=1` để ký tạm và bỏ công chứng.
+  Cần brew `cmake pkgconf libvpx svt-av1 opus dav1d dylibbundler`.
+  Trên macOS 27 + Xcode 27, proc-macro bị strip thì dyld không nạp được ("mis-aligned LINKEDIT string pool"), và
+  rustc báo E0463 `can't find crate for zerocopy_derive/slint_macros`. Đây cũng là lỗi E0463 của profile `quick`.
+  Script đặt `CARGO_PROFILE_APP_BUILD_OVERRIDE_STRIP=false`; với `cargo dev` đặt `CARGO_PROFILE_QUICK_BUILD_OVERRIDE_STRIP=false`.
+  Lần dựng đầu mất ~16 phút trên M1 Pro.
+- **Windows x64**: `scripts/awe/dung-win-winpc.sh [-KhoiMem]` trên Mac. Script gửi nhánh hiện tại sang WINPC bằng git bundle,
+  chạy `scripts/awe/dung-win.ps1` ở `C:\Users\AWE\projects\awe-cut`, rồi kéo `-setup.exe` (Inno) và `.msi` (WiX) về `dist/`.
+  WINPC đã cài sẵn LLVM (`C:\llvm`), Vulkan SDK (`C:\VulkanSDK`), Inno Setup 6 (theo người dùng), PowerShell 7, Rust 1.95.0.
+  Target của cargo nằm ở `D:\awecut-target`, gắn thành ổ `T:` (subst). CMake dùng Ninja trong môi trường vcvars64,
+  vì với CMake 4 thì đường dẫn tlog của MSBuild vượt 260 ký tự. Lần dựng đầu mất ~28 phút.
+  Qua ssh, `--smoke-export` không tạo được swapchain (DXGI 0x887A0022, không có màn hình tương tác). `-KhoiMem` cho
+  lỗi thử khói chỉ thành cảnh báo (`stage\THU-KHOI-HONG.txt`); phải thử khói lại trong phiên có người đăng nhập.
+  Chưa ký Authenticode: chưa có chứng chỉ.
+- Thử khói giả lập CPU cũ (Intel SDE) chỉ chạy khi WINPC có 7-Zip; hiện chưa cài nên bỏ qua.
+
+## CI và phát hành (GitHub Actions, đang tắt)
 
 - `build-app.yml` (chạy tay: `gh workflow run build-app.yml -R NamDuongARC/awe-cut --ref <nhánh>`) dựng
   4 bản: Mac arm64 (`.dmg`), Linux x86_64/aarch64 (`.deb`, `.rpm`, `.AppImage`, `.pkg.tar.zst`),
