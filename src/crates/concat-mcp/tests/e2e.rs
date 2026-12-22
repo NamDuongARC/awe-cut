@@ -141,11 +141,9 @@ fn an_agent_edits_previews_and_exports_a_project_headless() {
     assert_eq!(welcome["protocolVersion"], "2025-06-18");
     assert_eq!(welcome["serverInfo"]["name"], "concat");
     assert!(welcome["capabilities"]["tools"].is_object());
-    assert!(
-        welcome["instructions"]
-            .as_str()
-            .is_some_and(|text| text.starts_with("AWE Cut is a video editor") && text.contains("project"))
-    );
+    assert!(welcome["instructions"].as_str().is_some_and(|text| {
+        text.starts_with("AWE Cut is a video editor") && text.contains("project")
+    }));
     agent.send(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }));
 
     let (_, listed) = agent.ask("tools/list", json!({}));
