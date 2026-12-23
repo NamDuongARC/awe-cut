@@ -1,13 +1,13 @@
 name: Build app
 
-# Builds Concat - the Slint window, `src/crates/concat` - for every
+# Builds AWE Cut - the Slint window, `src/crates/concat` - for every
 # platform and architecture it ships on, each on a runner of that
 # architecture so nothing is cross-compiled, and uploads one artifact per
 # target:
 #
-#   macOS    arm64 (Apple silicon)   x86_64 (Intel)     -> Concat-*.dmg
-#   Linux    x86_64                  aarch64            -> Concat-*.deb, .rpm, .AppImage, .pkg.tar.zst
-#   Windows  x86_64                  (aarch64, #326)    -> Concat-*-setup.exe, .msi
+#   macOS    arm64 (Apple silicon)   (x86_64: dropped)  -> awecut-*.dmg
+#   Linux    x86_64                  aarch64            -> awecut-*.deb, .rpm, .AppImage, .pkg.tar.zst
+#   Windows  x86_64                  (aarch64, #326)    -> awecut-*-setup.exe, .msi
 #
 # Installers and binaries only: the program is not shipped as an archive
 # of a folder to unpack, so what a person downloads is what they run.
@@ -29,10 +29,11 @@ name: Build app
 #   the binary carries an rpath to find them there.
 # - The app is signed and notarised on macOS when the signing secrets are
 #   set on the repository, and ad-hoc signed when they are not, so a build
-#   from a fork still opens (with Gatekeeper's warning).
+#   from a fork still opens (with Gatekeeper's warning). AWE Cut has no
+#   Apple or Windows signing secrets yet: its builds take the unsigned path.
 #
-# - Every bundle is launched before it is uploaded: `concat --version` and
-#   `concat --smoke` from the staged folder, on a machine with nothing else
+# - Every bundle is launched before it is uploaded: `awecut --version` and
+#   `awecut --smoke` from the staged folder, on a machine with nothing else
 #   on the path (scripts/ci/smoke-*). On x86_64 the bundle is also started
 #   under Intel's emulator posing as an Ivy Bridge, and its binaries are
 #   scanned for instructions newer than AVX (scripts/ci/isa-scan.sh): the
@@ -42,7 +43,12 @@ name: Build app
 # - Every prebuilt dependency downloaded here is pinned to one file and its
 #   digest in scripts/ci/deps.lock, and every action to a commit.
 #
-# The six targets are a matrix so one fails without taking the rest down;
+# AWE Cut builds no Intel Mac: its runner (macos-15-intel) has no
+# Homebrew bottles left for the codec libraries, so it compiled a dozen
+# from source and died in `brew link`. Nam dropped it on 2026-12-22; see
+# AWE-FORK.md for the way back (cross-building x86_64 on the arm64 runner).
+#
+# The five targets are a matrix so one fails without taking the rest down;
 # `fail-fast` is off for the same reason.
 #
 # Started by hand as well, on any ref: every bundle built and started,
@@ -97,12 +103,6 @@ env:
   # crate is built against (see ort-sys's dist table), as Microsoft's own
   # shared build.
   ORT_VERSION: 1.28.0
-  # And for Intel Macs, which neither ort nor Microsoft build for any more:
-  # the last release Microsoft made for them. It serves API 23, which is
-  # what ort asks for there, and it is built for macOS 13.4, so it is not
-  # linked: the app loads it at first use, and not on an older macOS (see
-  # concat-vision's manifest and onnx.rs, and #333).
-  ORT_INTEL_MAC_VERSION: 1.23.2
   # WiX for the Windows .msi, as a dotnet tool, pinned by version.
   WIX_VERSION: 6.0.2
   # Oldest macOS the bundles run on. Apple silicon Macs all run newer than
@@ -131,14 +131,9 @@ jobs:
             arch: arm64
             os: macos-15
             target: aarch64-apple-darwin
-          - platform: macos
-            arch: x86_64
-            os: macos-15-intel
-            target: x86_64-apple-darwin
-            # No `ggml` row: built as 0.2.7 was, with no AVX2. This bundle
-            # runs on macOS 12 again, and so on the 2013 Mac Pro, whose Ivy
-            # Bridge has AVX and nothing newer; Intel Macs are about one
-            # download in a hundred, and slower captions there beat a crash.
+          # No Intel Mac in AWE Cut (see the top of this file). Its row was
+          # platform macos, arch x86_64, os macos-15-intel, target
+          # x86_64-apple-darwin, no `ggml` row.
           # 22.04, not latest: the binary links the build machine's glibc,
           # so the oldest supported runner is what keeps it runnable on
           # older distributions.
@@ -351,40 +346,6 @@ jobs:
           # build on a developer's Mac never sees this: with no deployment
           # target set, the check is folded away at compile time.)
           echo "RUSTFLAGS=-C link-arg=$(xcrun clang --print-file-name=libclang_rt.osx.a)" >> "$GITHUB_ENV"
-
-      # ONNX Runtime on an Intel Mac. ort ships no build for
-      # x86_64-apple-darwin, so the cutout's runtime is Microsoft's shared
-      # one - and that is built for macOS 13.4, while the app runs on 12.
-      # Linked at load time it closed the app at launch on 12 (#333), so
-      # it is not linked at all: ort is built with `load-dynamic` there,
-      # the bundle step copies the library into Frameworks, and the app
-      # opens it at the first cutout or Chatterbox read, on a macOS new
-      # enough for it. Apple silicon keeps ort's static build.
-      - name: ONNX Runtime (Intel macOS)
-        if: matrix.platform == 'macos' && matrix.arch == 'x86_64'
-        run: |
-          set -euo pipefail
-          stem="onnxruntime-osx-x86_64-$ORT_INTEL_MAC_VERSION"
-          scripts/ci/onnxruntime.sh osx-x86_64
-          test -f "$stem/lib/libonnxruntime.$ORT_INTEL_MAC_VERSION.dylib"
-          echo "ORT_MAC_DYLIB=$PWD/$stem/lib/libonnxruntime.$ORT_INTEL_MAC_VERSION.dylib" >> "$GITHUB_ENV"
-
-      # Thin LTO and sixteen codegen units for the Intel Mac, in place of the
-      # app profile's fat LTO and one unit. The Intel runner is the slowest
-      # target and the one every release waits on: in v0.2.7-rc.4 its
-      # build was 70 minutes, 57 of them after the last dependency compiled -
-      # fat LTO re-optimising the whole program on one thread, which no cache
-      # can skip. Thin LTO does that work in parallel, for a binary a few
-      # per cent slower on the platform with the fewest users. Every other
-      # target keeps the profile as Cargo.toml writes it. Set before the
-      # cache step, so these are part of its key (CARGO is in env-vars).
-      - name: Thin LTO (Intel macOS)
-        if: matrix.platform == 'macos' && matrix.arch == 'x86_64'
-        run: |
-          {
-            echo "CARGO_PROFILE_APP_LTO=thin"
-            echo "CARGO_PROFILE_APP_CODEGEN_UNITS=16"
-          } >> "$GITHUB_ENV"
 
       # ── Windows ────────────────────────────────────────────────────────
       # LLVM: libclang for bindgen on both architectures, the C/C++
@@ -664,28 +625,19 @@ jobs:
             exit 1
           fi
 
-          # ONNX Runtime is never linked at launch: on an Intel Mac it is
-          # loaded at first use from Frameworks, under the name the app
-          # looks for (concat-vision's onnx.rs), and on Apple silicon it is
+          # ONNX Runtime is never linked at launch: on Apple silicon it is
           # inside the binary. A link here is #333 back: the app closing at
           # launch on every macOS older than the runtime.
           if otool -L "$app/Contents/MacOS/awecut" | grep libonnxruntime ; then
             echo "the binary links ONNX Runtime at launch" >&2
             exit 1
           fi
-          lazy=()
-          if [ -n "${ORT_MAC_DYLIB:-}" ]; then
-            cp "$ORT_MAC_DYLIB" "$app/Contents/Frameworks/libonnxruntime.dylib"
-            lazy=(--lazy Contents/Frameworks/libonnxruntime.dylib)
-          fi
 
           # Every library in the bundle against the floor it declares. A
           # warning for now: FFmpeg is built here for the floor, but the
           # codec libraries it links are Homebrew's, built for the runner's
-          # macOS. ONNX Runtime is listed apart, with the macOS it
-          # needs: the app reads that same field before loading it, and on
-          # an older one the AI features say so instead.
-          scripts/ci/check-min-os.sh "$app" "$MACOSX_DEPLOYMENT_TARGET" ${lazy[@]+"${lazy[@]}"}
+          # macOS.
+          scripts/ci/check-min-os.sh "$app" "$MACOSX_DEPLOYMENT_TARGET"
 
       # Signed with the repository's Developer ID when it has one, and
       # notarised so Gatekeeper opens it without a warning; ad-hoc signed

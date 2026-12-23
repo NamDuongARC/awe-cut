@@ -78,7 +78,7 @@ jobs:
           esac
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           # The bundles are named for the version, not the tag: v0.2.1 and
-          # v0.2.1-alpha.22 both produce Concat-0.2.1-* files.
+          # v0.2.1-alpha.22 both produce awecut-0.2.1-* files.
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
   # The engine's tests and lints, on the tagged commit: a tag on a red
@@ -103,7 +103,14 @@ jobs:
 
   # `sign` is the one thing that puts the repository's Android key into a
   # run; a pull request's build of mobile.yml never gets it.
+  #
+  # AWE Cut: not built for now. The phone app is still Concat's
+  # (app.concat.editor, Concat-*.apk) and `publish` takes awecut-* files
+  # only, so a release would build an APK it never ships. Set the
+  # repository variable AWE_ANDROID to true once android-native/ is
+  # renamed; `publish` does not wait for it either way.
   phones:
+    if: vars.AWE_ANDROID == 'true'
     needs: [check, engine]
     uses: ./.github/workflows/mobile.yml
     with:
@@ -113,7 +120,7 @@ jobs:
 
   publish:
     name: Publish release
-    needs: [check, build, phones]
+    needs: [check, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -169,9 +176,12 @@ jobs:
           # Whether a certificate signed the Windows bundles: build-app.yml
           # leaves them unsigned, and says so, when the secret is unset.
           WINDOWS_SIGNED: ${{ secrets.WINDOWS_CERTIFICATE_PFX != '' }}
-          # No launch check reaches the APK's own code until the emulator
-          # runs a build of it it can execute (see smoke-android.sh).
-          ANDROID_STARTED: "false"
+          # And whether the .dmg was notarised: build-app.yml ad-hoc signs
+          # it, and notarises nothing, without the Apple secrets.
+          MACOS_NOTARISED: ${{ secrets.APPLE_SIGNING_IDENTITY != '' && secrets.APPLE_ID != '' && secrets.APPLE_APP_PASSWORD != '' }}
+          # AWE Cut publishes no APK yet (see `phones`), so there is no
+          # Android caveat to write.
+          ANDROID_STARTED: "true"
         run: |
           set -euo pipefail
           cd source

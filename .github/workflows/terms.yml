@@ -28,12 +28,16 @@ jobs:
     # closed without being merged is left alone: on any `closed` event the
     # action locks the conversation, and a locked pull request can neither
     # be confirmed in nor be asked about after it is reopened.
+    #
+    # Concat's own repository only: AWE Cut asks no contributor to confirm
+    # Concat's terms, and has no `terms` branch to keep confirmations in.
     if: >-
-      (github.event_name == 'pull_request_target' &&
-       (github.event.action != 'closed' || github.event.pull_request.merged)) ||
-      (github.event.issue.pull_request &&
-       (github.event.comment.body == 'recheck' ||
-        contains(github.event.comment.body, 'contributing terms')))
+      github.repository == 'jub0t/Concat' &&
+      ((github.event_name == 'pull_request_target' &&
+        (github.event.action != 'closed' || github.event.pull_request.merged)) ||
+       (github.event.issue.pull_request &&
+        (github.event.comment.body == 'recheck' ||
+         contains(github.event.comment.body, 'contributing terms'))))
     permissions:
       actions: write
       contents: write
@@ -101,7 +105,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     # The owner's own pull requests and the dependency bot's are not asked.
+    # Concat's own repository only, as above.
     if: >-
+      github.repository == 'jub0t/Concat' &&
       github.event_name == 'pull_request_target' &&
       github.event.action != 'closed' &&
       github.event.pull_request.user.login != 'jub0t' &&

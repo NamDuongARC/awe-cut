@@ -85,12 +85,12 @@ function Show-Crash($file, $since) {
   Write-Host "  (Windows recorded no Application Error event for $exe)"
 }
 
-# The log Concat wrote for a run that started at $since, whole: the 60
+# The log AWE Cut wrote for a run that started at $since, whole: the 60
 # lines of output a failure shows end at the failure, and the reason for
 # it can be far above (#824 - the first device loss came before the
 # export's first line).
 function Find-Log($since) {
-  $folder = Join-Path $env:LOCALAPPDATA "app.concat.editor\logs"
+  $folder = Join-Path $env:LOCALAPPDATA "vn.awe.cut\logs"
   Get-ChildItem $folder -Filter "concat-*.log" -ErrorAction SilentlyContinue |
     Where-Object { $_.LastWriteTime -ge $since.AddSeconds(-2) } |
     Sort-Object LastWriteTime -Descending | Select-Object -First 1

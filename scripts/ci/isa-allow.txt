@@ -72,7 +72,11 @@ ggml-cpu-sandybridge.dll       16    0     0      0          0
 ggml-cpu-ivybridge.dll         16    0     0      0          0
 ggml.dll                       32    0     0      0          0
 ggml-base.dll                  16    0     0      0          0
-ggml-vulkan.dll                48    0     0      0          0
+# AWE Cut, built on WINPC (MSVC 14.44, CMake 4 with Ninja): ggml-vulkan.dll
+# counted one AVX-512 instruction, a masked vdivps right after a jmp and an
+# int3 - a switch's jump table that MSVC keeps in .text, read as code by the
+# disassembler, not code anything jumps to. Warned of rather than failed.
+ggml-vulkan.dll                48    0     0      0          ~0
 whisper.dll                    48    0     0      0          0
 
 # Concat itself. It holds dispatched code of its own - memchr, aho-corasick
@@ -90,4 +94,4 @@ whisper.dll                    48    0     0      0          0
 # the count shown, without the `~`, so the next library compiled for
 # Haswell fails the build.
 awecut.exe                     -     -     ~1000  -          -
-concat                         -     -     ~1000  -          -
+awecut                         -     -     ~1000  -          -
