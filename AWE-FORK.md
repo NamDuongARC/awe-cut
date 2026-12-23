@@ -32,6 +32,7 @@ riêng tệp chạy đã đổi thành `awecut`.
 | Dòng build, nhật ký, tên MCP hiển thị, User-Agent, lời giới thiệu MCP gửi agent | AWE Cut | `machine.rs`, `concat-log`, `concat-mcp/protocol.rs`, `sysinfo.rs` |
 | CI trên fork | smoke và quét lệnh CPU theo tên `awecut`, nhật ký Windows ở `vn.awe.cut`; bot CLA chỉ chạy trên repo Concat; bản phát hành không dựng APK, ghi chú phát hành nói AWE Cut và cảnh báo khi chưa ký | `scripts/ci/isa-allow.txt`, `smoke-windows.ps1`, `terms.yml`, `release.yml`, `.github/release-notes.sh` |
 | Tiếng Việt khi xử lý lời nói | từ đệm (gợi ý, người dùng tự chọn cắt) và từ láy được giữ khi cắt chỗ nói lặp; từ không để cuối dòng phụ đề; từ dựa câu trước và từ móc câu khi chọn short. Mỗi chỗ là một mục `"vi"` thêm vào cuối bảng có sẵn, đánh dấu `AWE Cut:` | `concat-footage/src/fillers.rs` (`PHRASES`, `DOUBLED_VI`), `concat-speech/src/words.rs` (`LEANING`), `concat-footage/src/moments.rs` (`TONGUES`) |
+| Whisper | thêm `large-v3-turbo-q5_0` (574 MB, không có trên mirror của Concat nên tải thẳng từ Hugging Face, ghim cùng commit); tiếng Việt được đưa trước một câu có tên phần mềm của AWE làm gợi ý (`glossary`) | `concat-speech/src/transcribe.rs` (`KNOWN_MODELS`, `glossary`), `models/manifest.toml`, `panes/settings.rs` (5 chấm cho turbo) |
 | README | README của AWE Cut; README của Concat ở `README.concat.md` | |
 
 Giữ nguyên có chủ ý:

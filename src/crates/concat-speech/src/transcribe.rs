@@ -230,7 +230,35 @@ const KNOWN_MODELS: &[KnownModel] = &[
         sha256: "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b",
         english_only: false,
     },
+    // AWE Cut: the one bigger than `small`, for Vietnamese and for words
+    // `small` gets wrong. Near `large-v3` in what it hears, with a decoder
+    // of four layers, 5-bit; on a GPU about as quick as `small`, on a CPU
+    // alone a good deal slower.
+    KnownModel {
+        id: "large-v3-turbo-q5_0",
+        label: "Large v3 Turbo (Multilingual)",
+        blurb: "Most accurate, any language. Best with a GPU; slow on a CPU alone.",
+        approx_bytes: 574_041_195,
+        sha256: "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
+        english_only: false,
+    },
 ];
+
+/// AWE Cut: what whisper is told it is about to hear, by language, for
+/// the names AWE's talks say and whisper otherwise spells by ear: "Sketch
+/// Ấp", "Vi Rây". Given as the text before the first window, it is how
+/// whisper is shown a spelling and the punctuation and accents of the
+/// language, and is never written out itself.
+fn glossary(language: &str) -> Option<&'static str> {
+    match language {
+        "vi" => Some(
+            "Bài giảng của AWE về thiết kế nội thất, kiến trúc và dựng hình 3D, \
+             với SketchUp, 3ds Max, V-Ray, Corona, Enscape, Lumion, D5 Render, \
+             Revit, AutoCAD, Photoshop và Blender.",
+        ),
+        _ => None,
+    }
+}
 
 fn known(id: &str) -> Option<&'static KnownModel> {
     KNOWN_MODELS.iter().find(|model| model.id == id)
@@ -1316,6 +1344,9 @@ impl Transcriber {
         let mut params = FullParams::new(strategy);
         params.set_n_threads(threads as i32);
         params.set_language(Some(language));
+        if let Some(prompt) = glossary(language) {
+            params.set_initial_prompt(prompt);
+        }
         params.set_print_special(false);
         params.set_print_progress(false);
         params.set_print_realtime(false);
@@ -2167,6 +2198,21 @@ mod tests {
             assert_eq!(*upstream, model_upstream(model.id));
             assert!(model.approx_bytes > 0);
         }
+    }
+
+    /// AWE Cut: turbo is the biggest, so it is the one a language is heard
+    /// with when it is on disk, and Vietnamese is told AWE's words first.
+    #[test]
+    fn turbo_is_the_last_model_and_vietnamese_has_a_glossary() {
+        let last = KNOWN_MODELS.last().expect("a model");
+        assert_eq!(last.id, "large-v3-turbo-q5_0");
+        assert!(!last.english_only);
+        assert!(!english_only(last.id));
+        let prompt = glossary("vi").expect("a Vietnamese glossary");
+        assert!(prompt.contains("SketchUp") && prompt.contains("V-Ray"));
+        assert!(!prompt.contains('\0') && !prompt.contains("  "));
+        assert_eq!(glossary("en"), None);
+        assert_eq!(glossary("auto"), None);
     }
 
     #[test]
