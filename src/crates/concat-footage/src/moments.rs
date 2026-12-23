@@ -85,7 +85,7 @@ struct Tongue {
 
 /// What is known of each language. One that is not here is weighed by its
 /// punctuation, its figures and its sound.
-const TONGUES: [(&str, Tongue); 6] = [
+const TONGUES: [(&str, Tongue); 7] = [
     (
         "en",
         Tongue {
@@ -179,6 +179,21 @@ const TONGUES: [(&str, Tongue); 6] = [
             hooking: &[
                 "come", "cosa", "tu", "tuo", "mai", "nessuno", "tutti", "segreto", "errore",
                 "migliore", "peggiore", "verità", "immagina", "gratis", "soldi", "niente",
+            ],
+        },
+    ),
+    // AWE Cut: Vietnamese, word by word as a recogniser writes it: one
+    // syllable each, so "tại sao" is known by "sao", "bí mật" by "bí".
+    (
+        "vi",
+        Tongue {
+            leaning: &[
+                "và", "nhưng", "hoặc", "nên", "vì", "rồi", "thì", "mà", "còn", "cũng", "vậy",
+                "thế", "đó", "nó", "họ", "ừ", "vâng", "dạ", "ok", "okay",
+            ],
+            hooking: &[
+                "sao", "gì", "ai", "bạn", "đừng", "bí", "sai", "lỗi", "mẹo", "nhất", "duy", "chỉ",
+                "thật", "tưởng", "miễn", "tiền", "nhanh", "bao",
             ],
         },
     ),
@@ -764,5 +779,19 @@ mod tests {
         );
         assert!(found[0].title.starts_with("Why do most"), "{found:#?}");
         assert!(seconds(found[0].to - Tick::ZERO) > starts[2], "{found:#?}");
+    }
+
+    #[test]
+    fn every_tongue_lists_words_as_they_are_compared() {
+        // Words are compared one at a time, lower case, as `plain` makes
+        // them: a phrase or a capital in a list is never found.
+        for (code, tongue) in &TONGUES {
+            for word in tongue.leaning.iter().chain(tongue.hooking) {
+                assert_eq!(*word, plain(word), "{code}: {word:?}");
+                assert!(!word.contains(' '), "{code}: {word:?}");
+            }
+        }
+        let vi = TONGUES.iter().find(|(code, _)| *code == "vi");
+        assert!(vi.is_some_and(|(_, tongue)| tongue.hooking.contains(&"sao")));
     }
 }

@@ -109,6 +109,17 @@ const LEANING: &[(&str, &[&str])] = &[
             "del", "della", "al", "alla", "nel", "nella",
         ],
     ),
+    // AWE Cut: Vietnamese. "do" is left out as English's. "là" is French's
+    // "there" too, a word a French caption ends on mostly before a stop,
+    // where nothing leans.
+    (
+        "vi",
+        &[
+            "của", "và", "các", "những", "một", "cho", "với", "để", "trong", "là", "mà", "thì",
+            "như", "nhưng", "vì", "nếu", "khi", "từ", "về", "theo", "ở", "đến", "tới", "bằng",
+            "hoặc", "rằng", "sự", "mỗi", "mọi", "tại", "trên", "dưới", "giữa", "cùng",
+        ],
+    ),
 ];
 
 /// Whether `word` leans on the word after it: one of [`LEANING`]'s, as
@@ -623,6 +634,7 @@ mod tests {
             "we walked all the way down to the river by the old mill",
             "caminamos hasta el río para ver a los niños jugar juntos",
             "wir sind mit dem Auto zum Haus der Familie gefahren heute",
+            "hôm nay chúng ta sẽ dựng mặt bằng của căn hộ và các phòng ngủ trong SketchUp",
         ] {
             let captions = captions(&said(text), Layout::SHORT);
             assert!(captions.len() > 1, "{text}");
