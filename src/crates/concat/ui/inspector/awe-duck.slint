@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 AWE
+
+// AWE Cut: the music clip let down under the voices, from the Sound tab.
+// One button: it keys the clip's volume down wherever another clip is
+// heard speaking, in one step to undo. See `studio/duck.rs`.
+
+import { I18n } from "../i18n.slint";
+import { Theme } from "../theme/theme.slint";
+import { Section, SectionBody, SectionHeader } from "../primitives/panel.slint";
+import { Button } from "../primitives/modal.slint";
+import { Note } from "controls.slint";
+
+export component DuckPanel inherits VerticalLayout {
+    /// The voices are being listened to.
+    in property <bool> busy;
+
+    callback duck();
+
+    Section {
+        SectionHeader {
+            title: I18n.t("duck.title");
+        }
+
+        SectionBody {
+            HorizontalLayout {
+                padding-left: Theme.pad;
+                padding-right: Theme.pad;
+                padding-top: 4px;
+                Button {
+                    label: root.busy ? I18n.t("duck.listening") : I18n.t("duck.run");
+                    block: true;
+                    enabled: !root.busy;
+                    clicked => { root.duck(); }
+                }
+            }
+            Note { text: I18n.t("duck.note"); }
+        }
+    }
+}

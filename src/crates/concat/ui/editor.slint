@@ -207,6 +207,10 @@ export global Editor {
     callback beats-marks-changed(index: int);
     callback beats-cut();
     callback beats-arrange();
+    /// AWE Cut: Audio › Lower under voices; see `studio/duck.rs`. Busy
+    /// while the voices are listened to.
+    in-out property <bool> duck-busy;
+    callback duck-music();
     /// The Library's sound-effect shelf: `catalogue-audio` less the three
     /// treatments, which live as switches under Basic > Treatments.
     in-out property <[CatalogueEntryData]> catalogue-audio-library;

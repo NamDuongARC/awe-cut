@@ -400,6 +400,7 @@ impl Studio {
         editor.set_beats_note(beats.note.into());
         editor.set_beats_on(beats.on);
         editor.set_beats_marks(beats.marks);
+        editor.set_duck_busy(self.duck_busy);
         let doc = self.doc();
         sync(
             &models.tabs,
