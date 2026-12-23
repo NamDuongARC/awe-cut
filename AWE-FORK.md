@@ -31,6 +31,7 @@ riêng tệp chạy đã đổi thành `awecut`.
 | Màn hình khởi động | bỏ thẻ link web, GitHub, Discord, Documentation, Report a problem; còn Keyboard shortcuts | `ui/start.slint` (`Links.desk`, `Links.news`) |
 | Dòng build, nhật ký, tên MCP hiển thị, User-Agent, lời giới thiệu MCP gửi agent | AWE Cut | `machine.rs`, `concat-log`, `concat-mcp/protocol.rs`, `sysinfo.rs` |
 | CI trên fork | smoke và quét lệnh CPU theo tên `awecut`, nhật ký Windows ở `vn.awe.cut`; bot CLA chỉ chạy trên repo Concat; bản phát hành không dựng APK, ghi chú phát hành nói AWE Cut và cảnh báo khi chưa ký | `scripts/ci/isa-allow.txt`, `smoke-windows.ps1`, `terms.yml`, `release.yml`, `.github/release-notes.sh` |
+| Tiếng Việt khi xử lý lời nói | từ đệm (gợi ý, người dùng tự chọn cắt) và từ láy được giữ khi cắt chỗ nói lặp; từ không để cuối dòng phụ đề; từ dựa câu trước và từ móc câu khi chọn short. Mỗi chỗ là một mục `"vi"` thêm vào cuối bảng có sẵn, đánh dấu `AWE Cut:` | `concat-footage/src/fillers.rs` (`PHRASES`, `DOUBLED_VI`), `concat-speech/src/words.rs` (`LEANING`), `concat-footage/src/moments.rs` (`TONGUES`) |
 | README | README của AWE Cut; README của Concat ở `README.concat.md` | |
 
 Giữ nguyên có chủ ý:

@@ -45,7 +45,7 @@ const HESITATIONS: [&str; 22] = [
 ];
 
 /// Phrases said from habit, by language.
-const PHRASES: [(&str, &[&str]); 6] = [
+const PHRASES: [(&str, &[&str]); 7] = [
     (
         "en",
         &[
@@ -63,6 +63,34 @@ const PHRASES: [(&str, &[&str]); 6] = [
     ("de", &["sozusagen", "halt", "quasi", "irgendwie"]),
     ("pt", &["tipo", "né", "quer dizer"]),
     ("it", &["cioè", "praticamente", "diciamo"]),
+    // AWE Cut: Vietnamese. "ừm", "ờ" are also "yes" said lightly, so they
+    // are offered here rather than cut as hesitations. A longer phrase
+    // comes before the shorter one it opens with: the first that fits is
+    // taken.
+    (
+        "vi",
+        &[
+            "ừm",
+            "ờm",
+            "ờ",
+            "ơ",
+            "kiểu như là",
+            "kiểu như",
+            "kiểu là",
+            "kiểu",
+            "nói chung là",
+            "nói chung",
+            "đại loại là",
+            "đại loại",
+            "thì là",
+            "cơ bản là",
+            "các bạn biết đấy",
+            "bạn biết đấy",
+            "biết đấy",
+            "đúng không",
+            "đúng chưa",
+        ],
+    ),
 ];
 
 /// A sound no word was written for is a filler between these lengths:
@@ -172,7 +200,32 @@ fn doubled(word: &str) -> bool {
         "very", "really", "no", "yes", "so", "ha", "bye", "now", "many", "much", "had", "that",
     ]
     .contains(&word)
+        || DOUBLED_VI.contains(&word)
 }
+
+/// AWE Cut: words Vietnamese says twice on purpose: "từ từ", "dần dần",
+/// "rất rất", "ngày ngày".
+const DOUBLED_VI: [&str; 19] = [
+    "từ",
+    "dần",
+    "rất",
+    "lâu",
+    "ngày",
+    "người",
+    "nhà",
+    "đâu",
+    "ai",
+    "mỗi",
+    "không",
+    "vâng",
+    "dạ",
+    "ừ",
+    "đi",
+    "nhiều",
+    "thường",
+    "chút",
+    "luôn",
+];
 
 /// Whether a phrase stands by itself: a comma or a pause on a side says it
 /// carries no meaning of its own. "It is, like, big" against "I like it".
@@ -259,8 +312,12 @@ mod tests {
     }
 
     fn found(text: &str) -> Vec<(Kind, String)> {
+        found_in("en", text)
+    }
+
+    fn found_in(language: &str, text: &str) -> Vec<(Kind, String)> {
         let (said, sound) = said(text);
-        find(&said, &sound, Some("en"))
+        find(&said, &sound, Some(language))
             .into_iter()
             .map(|filler| {
                 let words: Vec<&str> = said.words[filler.words]
@@ -325,5 +382,41 @@ mod tests {
         sound.seconds = 13.0;
         said.heard = vec![(0.0, 13.0)];
         assert_eq!(find(&said, &sound, None).len(), 1);
+    }
+
+    #[test]
+    fn vietnamese_habits_are_offered_and_doubled_words_kept() {
+        assert_eq!(
+            found_in("vi", "Hôm nay, kiểu như, mình học SketchUp"),
+            vec![(Kind::Phrase, "kiểu như,".into())]
+        );
+        assert_eq!(
+            found_in("vi", "Cái này, ừm, mình vẽ sau"),
+            vec![(Kind::Phrase, "ừm,".into())]
+        );
+        // Not set apart, "kiểu" is a word: "kiểu chữ" is a typeface.
+        assert_eq!(found_in("vi", "đổi kiểu chữ cho tiêu đề"), vec![]);
+        // Said twice on purpose.
+        assert_eq!(found_in("vi", "kéo từ từ sang phải"), vec![]);
+        assert_eq!(found_in("vi", "nó sáng dần dần lên"), vec![]);
+        // Said twice by mistake.
+        assert_eq!(
+            found_in("vi", "mình mở mở file mới"),
+            vec![(Kind::Repeat, "mở".into())]
+        );
+    }
+
+    #[test]
+    fn a_longer_phrase_comes_before_the_one_it_opens_with() {
+        for (code, phrases) in PHRASES {
+            for (at, phrase) in phrases.iter().enumerate() {
+                for longer in &phrases[at + 1..] {
+                    assert!(
+                        !longer.starts_with(&format!("{phrase} ")),
+                        "{code}: {longer:?} comes after {phrase:?} and is never found"
+                    );
+                }
+            }
+        }
     }
 }
