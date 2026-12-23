@@ -1128,6 +1128,9 @@ impl SettingsPane {
                             2
                         } else if model.id.starts_with("base") {
                             3
+                        } else if model.id.starts_with("large") {
+                            // AWE Cut: large-v3-turbo.
+                            5
                         } else {
                             4
                         },
