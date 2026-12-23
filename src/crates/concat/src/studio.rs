@@ -65,6 +65,8 @@ fn colour_of_showing(doc: &Doc) -> model::ColorSpace {
 mod backdrop;
 mod beats;
 mod crop;
+// AWE Cut: music let down under the voices.
+mod duck;
 mod masking;
 mod masks;
 use masking::{MaskFrame, MaskGrip};
@@ -1115,6 +1117,8 @@ pub struct Studio {
     pub beats: HashMap<String, Arc<concat_speech::beats::Beats>>,
     pub beats_pending: HashSet<String>,
     pub beats_failed: HashSet<String>,
+    /// AWE Cut: the voices are being listened to for Lower under voices.
+    pub duck_busy: bool,
     /// Filmstrips by media id: the picture, how many frames are in it, one
     /// frame's width and the strip's height, in the picture's own pixels.
     pub strips: HashMap<String, Strip>,
@@ -3057,6 +3061,7 @@ impl Studio {
             beats: HashMap::new(),
             beats_pending: HashSet::new(),
             beats_failed: HashSet::new(),
+            duck_busy: false,
             strips: HashMap::new(),
             windows: HashMap::new(),
             art_pending: HashSet::new(),

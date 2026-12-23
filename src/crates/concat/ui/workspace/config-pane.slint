@@ -19,6 +19,7 @@ import {
     CurveData, CurveGroupData, WheelData, WheelGroupData,
 } from "../inspector/grading.slint";
 import { TextPanel } from "../inspector/text-panel.slint";
+import { DuckPanel } from "../inspector/awe-duck.slint";
 import { ShapePanel } from "../inspector/shape-panel.slint";
 import { CaptionList, CaptionListSection } from "../dialogs/captions.slint";
 import {
@@ -254,6 +255,9 @@ export component ConfigPane inherits Rectangle {
     callback beats-marks-changed(index: int);
     callback beats-cut();
     callback beats-arrange();
+    /// AWE Cut: Audio › Lower under voices.
+    in property <bool> duck-busy;
+    callback duck-music();
     callback chain-toggle(audio: bool, index: int);
     callback chain-move-by(audio: bool, index: int, delta: int);
     callback chain-remove(audio: bool, index: int);
@@ -1021,6 +1025,11 @@ export component ConfigPane inherits Rectangle {
                         marks-changed(index) => { root.beats-marks-changed(index); }
                         cut => { root.beats-cut(); }
                         arrange => { root.beats-arrange(); }
+                    }
+                    // AWE Cut: a song let down wherever another clip speaks.
+                    if root.is-audio && root.selected.batch <= 1: DuckPanel {
+                        busy: root.duck-busy;
+                        duck => { root.duck-music(); }
                     }
                 }
 
