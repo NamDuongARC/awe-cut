@@ -18,7 +18,7 @@ riêng tệp chạy đã đổi thành `awecut`.
 |---|---|---|
 | Tiêu đề cửa sổ, tên trong exe Windows | AWE Cut | `ui/app.slint`, `concat/build.rs` |
 | Chuỗi giao diện, 27 ngôn ngữ | "Concat" → "AWE Cut" (trừ vài chuỗi nói về dự án Concat) | `scripts/awe/rebrand_locales.py` |
-| Icon | bản tạm, chữ AWE CUT trên nền teal #008b88 | `scripts/awe/make_icon.py` → `assets/icons/*`, `assets/concat_logo_512.png` |
+| Icon | kéo cắt dải phim, cùng bảng màu với AWE Creative Studio; bản riêng cho cỡ 32 px trở xuống; bản có lề cho macOS | `assets/brand/awecut/*` (bản vẽ) → `scripts/awe/make_icon.py` → `assets/icons/*`, `assets/icons/mac/*`, `assets/concat_logo_512.png` |
 | Kênh cập nhật | releases của `NamDuongARC/awe-cut` | `concat-host/src/updates.rs` |
 | Link trang chủ, repo, ghi chú phát hành | repo AWE Cut | `concat/src/panes/start.rs` |
 | Đăng nhập | tài khoản studio.awe.vn (chung với AWE Creative Studio): `HUB = "https://studio.awe.vn"`, client `awecut-desktop` (`awecut-android` để sẵn), Keychain `vn.awe.cut.hub`; nút tài khoản hiện lại | `concat-host/src/account.rs`, `ui/title-bar.slint`, `ui/app.slint` |
@@ -88,7 +88,6 @@ Chưa đăng nhập: không có model nào ở trên, mọi tính năng chạy t
   (`WINDOWS_CERTIFICATE_PFX`, `WINDOWS_CERTIFICATE_PASSWORD`). Thêm vào secret của repo là workflow tự ký.
 - Android và iOS (`android-native/`, package `app.concat.editor`, tệp `Concat-*.apk` trong `mobile.yml`).
 - Công tắc "New effects from AWE Cut" trong Cài đặt không còn tác dụng (studio.awe.vn không có thư viện gói); nên ẩn.
-- Icon thật do nhóm thiết kế vẽ.
 - Các README dịch trong `docs/README.*.md` vẫn là của Concat.
 
 ## Dựng bản cài trên máy
