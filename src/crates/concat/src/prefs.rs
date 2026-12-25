@@ -351,7 +351,8 @@ pub struct Preferences {
     pub tts_model: Option<String>,
     /// The chosen voice id.
     pub tts_voice: Option<i32>,
-    /// The interface's locale code ("de", "pt-BR", ...); absent is English.
+    /// The interface's locale code ("de", "pt-BR", ...); absent is
+    /// the system's language, or English where the app does not speak it.
     pub locale: Option<String>,
     /// The folder the last project made from the start screen went in, as
     /// an absolute path with nothing around it: what the new-project
