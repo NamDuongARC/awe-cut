@@ -54,6 +54,9 @@ libc = "0.2"
 # have moved, and the XDG user dirs, which name it in the desktop's own
 # language. New projects default to a folder on it.
 dirs = "6"
+# The system's languages, for the one the window starts in when none was
+# chosen. Slint links it already.
+sys-locale = "0.3"
 slint = { version = "1.19", default-features = false, features = [
     "std",
     "backend-default",
