@@ -1,65 +1,68 @@
 #!/usr/bin/env python3
-"""AWE Cut's placeholder icon, until the design team draws the real one.
+"""AWE Cut's icon: scissors cutting a strip of film, in the colours of AWE
+Creative Studio's icon (Blue Sapphire, Dark Cyan, Honey Gold).
 
-A teal (#008b88, AWE's colour) rounded square with "AWE" over "CUT" in
-white; at 32 px and under, where two lines cannot be read, a single "A".
-It overwrites the files the build already points at, so no build script
-has to change:
+The drawings are assets/brand/awecut/*.svg, each beside a 1024 px PNG of
+itself, square and full-bleed. This script rounds the corners and writes every
+size the builds point at, under the names they already use:
 
     python3 scripts/awe/make_icon.py
 
-When the real icon exists, put its 512 px PNG at assets/concat_logo_512.png
-and run scripts/generate-icons.sh instead (then rebuild concat.ico).
+awecut-small is the same picture without the film's holes and with heavier
+scissors; it is the one used at 32 px and under. After changing an SVG, render
+its PNG again at 1024 px first (any SVG renderer with filter support will do).
 """
 
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
-TEAL = (0, 139, 136, 255)
-WHITE = (255, 255, 255, 255)
-FONT = "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+BRAND = ROOT / "assets" / "brand" / "awecut"
+ICONS = ROOT / "assets" / "icons"
 SIZES = [512, 256, 128, 64, 32, 16]
+SMALL = 32  # the largest size drawn from awecut-small
 
 
-def centred(draw, box_w, y, text, font):
-    left, top, right, bottom = draw.textbbox((0, 0), text, font=font)
-    draw.text(((box_w - (right - left)) / 2 - left, y - top), text, font=font, fill=WHITE)
-    return bottom - top
-
-
-def icon(size: int) -> Image.Image:
-    scale = 4  # draw large, shrink smooth
-    s = size * scale
-    image = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(image)
-    inset = round(s * 0.04)
-    draw.rounded_rectangle([inset, inset, s - inset, s - inset], radius=round(s * 0.22), fill=TEAL)
-    if size <= 32:
-        font = ImageFont.truetype(FONT, round(s * 0.62))
-        left, top, right, bottom = draw.textbbox((0, 0), "A", font=font)
-        centred(draw, s, (s - (bottom - top)) / 2, "A", font)
-    else:
-        big = ImageFont.truetype(FONT, round(s * 0.30))
-        small = ImageFont.truetype(FONT, round(s * 0.17))
-        gap = s * 0.06
-        h_big = draw.textbbox((0, 0), "AWE", font=big)
-        h_small = draw.textbbox((0, 0), "CUT", font=small)
-        total = (h_big[3] - h_big[1]) + gap + (h_small[3] - h_small[1])
-        y = (s - total) / 2
-        y += centred(draw, s, y, "AWE", big) + gap
-        centred(draw, s, y, "CUT", small)
-    return image.resize((size, size), Image.LANCZOS)
+def framed(source: Image.Image, body: int, radius: int) -> Image.Image:
+    """`source` shrunk to a rounded `body` px square centred on 1024 clear px."""
+    over = 4  # the corners are drawn large and shrunk, so that they are smooth
+    mask = Image.new("L", (body * over, body * over), 0)
+    ImageDraw.Draw(mask).rounded_rectangle(
+        [0, 0, body * over - 1, body * over - 1], radius=radius * over, fill=255
+    )
+    art = source.convert("RGB").resize((body, body), Image.LANCZOS)
+    out = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
+    pad = (1024 - body) // 2
+    out.paste(art, (pad, pad), mask.resize((body, body), Image.LANCZOS))
+    return out
 
 
 def main() -> None:
-    icons = ROOT / "assets" / "icons"
-    made = {size: icon(size) for size in SIZES}
-    for size, image in made.items():
-        image.save(icons / f"concat_logo_{size}.png")
-    made[512].save(ROOT / "assets" / "concat_logo_512.png")
-    made[256].save(icons / "concat.ico", sizes=[(n, n) for n in (256, 128, 64, 48, 32, 16)])
+    full = Image.open(BRAND / "awecut.png")
+    small = Image.open(BRAND / "awecut-small.png")
+
+    def drawn(size: int, body: int, radius: int) -> Image.Image:
+        source = small if size <= SMALL else full
+        return framed(source, body, radius).resize((size, size), Image.LANCZOS)
+
+    # Windows, Linux and the window itself: nearly to the edge.
+    edge = {size: drawn(size, 992, 200) for size in [*SIZES, 48, 24]}
+    for size in SIZES:
+        edge[size].save(ICONS / f"concat_logo_{size}.png", optimize=True)
+    edge[512].save(ROOT / "assets" / "concat_logo_512.png", optimize=True)
+    ico = [256, 128, 64, 48, 32, 24, 16]
+    edge[256].save(
+        ICONS / "concat.ico",
+        sizes=[(n, n) for n in ico],
+        append_images=[edge[n] for n in ico[1:]],
+    )
+
+    # macOS: Apple's grid, an 824 px body with room around it for the shadow.
+    mac = ICONS / "mac"
+    mac.mkdir(exist_ok=True)
+    for size in [1024, *SIZES]:
+        drawn(size, 824, 185).save(mac / f"awecut_{size}.png", optimize=True)
     print("icons written")
 
 

@@ -18,7 +18,7 @@ riêng tệp chạy đã đổi thành `awecut`.
 |---|---|---|
 | Tiêu đề cửa sổ, tên trong exe Windows | AWE Cut | `ui/app.slint`, `concat/build.rs` |
 | Chuỗi giao diện, 27 ngôn ngữ | "Concat" → "AWE Cut" (trừ vài chuỗi nói về dự án Concat) | `scripts/awe/rebrand_locales.py` |
-| Icon | bản tạm, chữ AWE CUT trên nền teal #008b88 | `scripts/awe/make_icon.py` → `assets/icons/*`, `assets/concat_logo_512.png` |
+| Icon | kéo cắt dải phim, cùng bảng màu với AWE Creative Studio; bản riêng cho cỡ 32 px trở xuống; bản có lề cho macOS | `assets/brand/awecut/*` (bản vẽ) → `scripts/awe/make_icon.py` → `assets/icons/*`, `assets/icons/mac/*`, `assets/concat_logo_512.png` |
 | Kênh cập nhật | releases của `NamDuongARC/awe-cut` | `concat-host/src/updates.rs` |
 | Link trang chủ, repo, ghi chú phát hành | repo AWE Cut | `concat/src/panes/start.rs` |
 | Đăng nhập | tài khoản studio.awe.vn (chung với AWE Creative Studio): `HUB = "https://studio.awe.vn"`, client `awecut-desktop` (`awecut-android` để sẵn), Keychain `vn.awe.cut.hub`; nút tài khoản hiện lại | `concat-host/src/account.rs`, `ui/title-bar.slint`, `ui/app.slint` |
@@ -34,6 +34,7 @@ riêng tệp chạy đã đổi thành `awecut`.
 | Tiếng Việt khi xử lý lời nói | từ đệm (gợi ý, người dùng tự chọn cắt) và từ láy được giữ khi cắt chỗ nói lặp; từ không để cuối dòng phụ đề; từ dựa câu trước và từ móc câu khi chọn short. Mỗi chỗ là một mục `"vi"` thêm vào cuối bảng có sẵn, đánh dấu `AWE Cut:` | `concat-footage/src/fillers.rs` (`PHRASES`, `DOUBLED_VI`), `concat-speech/src/words.rs` (`LEANING`), `concat-footage/src/moments.rs` (`TONGUES`) |
 | Whisper | thêm `large-v3-turbo-q5_0` (574 MB, không có trên mirror của Concat nên tải thẳng từ Hugging Face, ghim cùng commit); tiếng Việt được đưa trước một câu có tên phần mềm của AWE làm gợi ý (`glossary`) | `concat-speech/src/transcribe.rs` (`KNOWN_MODELS`, `glossary`), `models/manifest.toml`, `panes/settings.rs` (5 chấm cho turbo) |
 | Tự hạ nhạc khi có lời | Âm thanh › "Tự hạ khi có lời" trên clip nhạc: nghe các clip khác (bộ dò giọng, dùng chung kho với Transcript), đặt keyframe âm lượng thấp hơn 12 dB dưới mỗi đoạn có lời, một bước hoàn tác. Phần lõi ở tệp riêng | `concat-footage/src/duck.rs`, `concat/src/studio/duck.rs`, `ui/inspector/awe-duck.slint`, một dòng mỗi tệp ở `config-pane.slint`, `seat.slint`, `editor.slint`, `lib.rs`, `studio.rs`, `publish.rs`; chuỗi `duck.*` trong 27 locale |
+| Số phiên bản | dãy số riêng của AWE Cut, bắt đầu từ 1.0.0 (Nam chốt 23/12/2026); tag `awe-v<số>`. Bản 0.2.14 đầu tiên mang số của Concat. Gộp bản Concat mới thì giữ dòng `version` của AWE | `src/Cargo.toml` (`[workspace.package]`) |
 | README | README của AWE Cut; README của Concat ở `README.concat.md` | |
 
 Giữ nguyên có chủ ý:
@@ -87,7 +88,6 @@ Chưa đăng nhập: không có model nào ở trên, mọi tính năng chạy t
   (`WINDOWS_CERTIFICATE_PFX`, `WINDOWS_CERTIFICATE_PASSWORD`). Thêm vào secret của repo là workflow tự ký.
 - Android và iOS (`android-native/`, package `app.concat.editor`, tệp `Concat-*.apk` trong `mobile.yml`).
 - Công tắc "New effects from AWE Cut" trong Cài đặt không còn tác dụng (studio.awe.vn không có thư viện gói); nên ẩn.
-- Icon thật do nhóm thiết kế vẽ.
 - Các README dịch trong `docs/README.*.md` vẫn là của Concat.
 
 ## Dựng bản cài trên máy
