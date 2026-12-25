@@ -6,7 +6,7 @@
 //!
 //! Two processes editing one folder each save their own document over the
 //! other's, and the last save wins whatever it lost. So a process that
-//! opens a project takes `concat.lock` in its folder: a file it holds an
+//! opens a project takes `awecut.lock` in its folder: a file it holds an
 //! exclusive operating-system lock on (`flock` on Unix, through
 //! [`std::fs::File::try_lock`]; `LockFileEx` on Windows), with its process
 //! id, its role and when it started written inside for whoever is refused.
@@ -32,7 +32,11 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// The lock file's name in a project folder.
-pub const FILE: &str = "concat.lock";
+// AWE Cut: a project's files carry AWE Cut's name.
+pub const FILE: &str = "awecut.lock";
+/// Its name in a project made before that. Such a project keeps it, so that
+/// an AWE Cut 1.0.0 and this one still hold each other off.
+pub const LEGACY_FILE: &str = "concat.lock";
 
 /// How many times an open races a holder that is letting go - the file
 /// removed between this process opening it and locking it - before it
@@ -69,8 +73,8 @@ impl std::fmt::Display for LockError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             LockError::Held(owner) => match owner.pid {
-                Some(pid) => write!(f, "open in another Concat (process {pid})"),
-                None => f.write_str("open in another Concat"),
+                Some(pid) => write!(f, "open in another AWE Cut (process {pid})"),
+                None => f.write_str("open in another AWE Cut"),
             },
             LockError::Io(why) => f.write_str(why),
         }
@@ -82,7 +86,11 @@ impl ProjectLock {
     /// when another live process holds it; a lock file left by a process
     /// that is gone is taken over.
     pub fn acquire(folder: &Path, role: &str) -> Result<ProjectLock, LockError> {
-        let path = folder.join(FILE);
+        let path = folder.join(if crate::projects::has_earlier_names(folder) {
+            LEGACY_FILE
+        } else {
+            FILE
+        });
         let could_not =
             |error: &dyn std::fmt::Display| LockError::Io(format!("{}: {error}", path.display()));
         for attempt in 1..=ATTEMPTS {

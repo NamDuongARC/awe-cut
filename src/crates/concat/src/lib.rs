@@ -3822,7 +3822,7 @@ mod tests {
         add_lane(&mut session);
         let edited = lanes(&session);
 
-        let manifest = Path::new(&info.path).join("concat.json");
+        let manifest = Path::new(&info.path).join("awecut.json");
         std::fs::remove_file(&manifest).expect("the manifest goes");
         std::fs::create_dir(&manifest).expect("a folder in its place");
         std::fs::write(manifest.join("keep"), b"mine").expect("something in it");
@@ -3831,7 +3831,7 @@ mod tests {
         let left = Cell::new(false);
         let error = close_window(|| save_then_let_go(&slot), || left.set(true))
             .expect_err("the save could not land");
-        assert!(error.contains("concat.json"), "{error}");
+        assert!(error.contains("awecut.json"), "{error}");
         assert!(!left.get(), "nothing left");
         {
             let held = slot.borrow();

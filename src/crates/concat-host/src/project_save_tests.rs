@@ -104,7 +104,7 @@ fn a_save_writes_the_whole_document_and_leaves_nothing_else() {
     );
 
     let mut expected = before;
-    expected.insert("concat.json".to_owned());
+    expected.insert("awecut.json".to_owned());
     assert_eq!(names(&root), expected, "only the manifest was added");
     assert_eq!(
         std::fs::read(root.join("notes.txt")).expect("still there"),
@@ -143,7 +143,7 @@ fn a_manifest_under_its_older_name_is_written_under_that_name() {
     .expect("parses");
     assert_eq!(written, document);
     assert!(
-        !root.join("concat.json").exists(),
+        !root.join("awecut.json").exists(),
         "no second manifest appears beside it"
     );
     assert_eq!(names(&root), BTreeSet::from(["wolfcut.json".to_owned()]));
@@ -155,11 +155,11 @@ fn leftover_temporaries_neither_stop_a_save_nor_are_read() {
     let root = film(&scratch);
     let pid = std::process::id();
     let mut leftovers = vec![
-        "concat.json.saving".to_owned(),
-        "concat.json.saving.1.0".to_owned(),
-        "concat.json.saving.1.1".to_owned(),
+        "awecut.json.saving".to_owned(),
+        "awecut.json.saving.1.0".to_owned(),
+        "awecut.json.saving.1.1".to_owned(),
     ];
-    leftovers.extend((0..8).map(|n| format!("concat.json.saving.{pid}.{n}")));
+    leftovers.extend((0..8).map(|n| format!("awecut.json.saving.{pid}.{n}")));
     for name in &leftovers {
         std::fs::write(root.join(name), b"{ \"label\": \"half").expect("a crash's leftover");
     }
@@ -224,7 +224,7 @@ fn an_earlier_capture_written_late_is_skipped_not_failed() {
         "a newer capture still lands"
     );
     assert_eq!(label_on_disk(&root), "fourth");
-    assert_eq!(names(&root), BTreeSet::from(["concat.json".to_owned()]));
+    assert_eq!(names(&root), BTreeSet::from(["awecut.json".to_owned()]));
 }
 
 #[test]
@@ -262,7 +262,7 @@ fn many_writers_at_once_leave_the_newest_capture() {
         "the newest capture always lands"
     );
     assert_eq!(label_on_disk(&root), format!("w{}", WRITERS - 1));
-    assert_eq!(names(&root), BTreeSet::from(["concat.json".to_owned()]));
+    assert_eq!(names(&root), BTreeSet::from(["awecut.json".to_owned()]));
 }
 
 #[test]
@@ -315,7 +315,7 @@ fn a_reader_never_sees_half_a_document() {
         .join()
         .expect("the reader never saw a broken document");
     assert!(seen > 0, "the reader read at least once");
-    assert_eq!(names(&root), BTreeSet::from(["concat.json".to_owned()]));
+    assert_eq!(names(&root), BTreeSet::from(["awecut.json".to_owned()]));
 }
 
 #[test]
@@ -376,9 +376,9 @@ fn a_failed_write_does_not_count_as_written() {
     let path = text(&root);
     let older = projects::ticket();
     let newer = projects::ticket();
-    std::fs::create_dir(root.join("concat.json")).expect("a block at the manifest");
+    std::fs::create_dir(root.join("awecut.json")).expect("a block at the manifest");
     projects::save_ordered(&path, &page("newer", 1), newer).expect_err("cannot land");
-    std::fs::remove_dir(root.join("concat.json")).expect("the block goes");
+    std::fs::remove_dir(root.join("awecut.json")).expect("the block goes");
     assert_eq!(
         projects::save_ordered(&path, &page("older", 1), older).expect("writes"),
         Saved::Written,
@@ -493,14 +493,14 @@ fn autosaves_queued_before_a_close_never_land_after_it() {
 fn a_directory_where_the_manifest_goes_fails_and_is_left_alone() {
     let scratch = tempfile::tempdir().expect("scratch");
     let root = film(&scratch);
-    let manifest = root.join("concat.json");
+    let manifest = root.join("awecut.json");
     std::fs::create_dir(&manifest).expect("a directory in the way");
     std::fs::write(manifest.join("keep.txt"), b"keep").expect("something in it");
     let before = names(&root);
 
     let error = projects::save(&text(&root), &page("blocked", 1)).expect_err("cannot land");
     assert!(
-        error.contains("concat.json"),
+        error.contains("awecut.json"),
         "the error names the file it failed on: {error}"
     );
     assert!(manifest.is_dir());
@@ -558,7 +558,7 @@ fn opening_never_mistakes_a_broken_manifest_for_an_empty_project() {
     let broken = scratch.path().join("Broken");
     std::fs::create_dir_all(&broken).expect("folder");
     std::fs::write(
-        broken.join("concat.json"),
+        broken.join("awecut.json"),
         b"{ \"concat\": \"0.2\", \"name\": \"Cut",
     )
     .expect("a manifest cut short");
@@ -671,7 +671,7 @@ fn a_save_whose_manifest_cannot_be_written_fails_and_a_later_save_lands() {
     let blocked = session.prepare_save(None);
 
     // The manifest's place is taken by a folder, so the save cannot end.
-    let manifest = root.join("concat.json");
+    let manifest = root.join("awecut.json");
     std::fs::remove_file(&manifest).expect("the manifest goes");
     std::fs::create_dir(&manifest).expect("a folder in its place");
     std::fs::write(manifest.join("keep"), b"mine").expect("something in it");
@@ -704,7 +704,7 @@ fn the_manifest_is_rewritten_only_when_what_it_says_changes() {
     let scratch = tempfile::tempdir().expect("scratch");
     let info = made_project(&scratch, "Steady");
     let root = PathBuf::from(&info.path);
-    let manifest = root.join("concat.json");
+    let manifest = root.join("awecut.json");
     let as_made = std::fs::read(&manifest).expect("the manifest create wrote");
 
     let mut session = Session::open_info(&info).expect("opens");
@@ -719,9 +719,9 @@ fn the_manifest_is_rewritten_only_when_what_it_says_changes() {
     assert_eq!(
         names(&root),
         BTreeSet::from([
-            "concat.json".to_owned(),
-            "project.concat".to_owned(),
-            "project.concat.prev".to_owned(),
+            "awecut.json".to_owned(),
+            "project.awecut".to_owned(),
+            "project.awecut.prev".to_owned(),
         ]),
         "the document, the one before it, the manifest, and nothing else"
     );
@@ -754,7 +754,7 @@ fn the_small_files_beside_a_project_are_written_whole_with_no_temporary_left() {
     assert_eq!(std::fs::read(&kept).expect("reads"), b"{\"older\":true}");
     assert_eq!(
         names(&root),
-        BTreeSet::from(["concat.earlier.json".to_owned()])
+        BTreeSet::from(["awecut.earlier.json".to_owned()])
     );
 }
 
@@ -805,9 +805,81 @@ fn a_project_folder_that_vanished_is_made_again_by_the_next_save() {
         .expect("saves into the folder made again");
     assert_eq!(
         names(&root),
-        BTreeSet::from(["concat.json".to_owned(), "project.concat".to_owned()])
+        BTreeSet::from(["awecut.json".to_owned(), "project.awecut".to_owned()])
     );
     drop(session);
     let reopened = Session::open_info(&info).expect("reopens");
     assert_eq!(track_count(&reopened), edited);
+}
+
+/// AWE Cut: a project made by AWE Cut 1.0.0 opens, saves and locks under the
+/// names it has, and no file under the new names appears beside them.
+#[test]
+fn a_project_with_the_earlier_file_names_opens_and_keeps_them() {
+    let scratch = tempfile::tempdir().expect("scratch");
+    let info = made_project(&scratch, "Earlier");
+    let root = PathBuf::from(&info.path);
+    let mut session = Session::open_info(&info).expect("opens");
+    session.apply(&add()).expect("an edit");
+    session.save(None).expect("saves");
+    let edited = track_count(&session);
+    drop(session);
+    for (new, earlier) in [
+        ("awecut.json", "concat.json"),
+        ("project.awecut", "project.concat"),
+    ] {
+        std::fs::rename(root.join(new), root.join(earlier)).expect("as 1.0.0 named it");
+    }
+
+    assert!(projects::is_project(&root));
+    let info = projects::open(&text(&root)).expect("reads the manifest");
+    let held = lock::ProjectLock::acquire(&root, "window").expect("taken");
+    assert_eq!(held.path(), root.join("concat.lock").as_path());
+    let mut session = Session::open_info(&info).expect("opens");
+    assert_eq!(track_count(&session), edited, "with its edit");
+    session.apply(&add()).expect("another edit");
+    session.save(Some("Renamed")).expect("saves");
+    drop(held);
+    let earlier = BTreeSet::from([
+        "concat.json".to_owned(),
+        "project.concat".to_owned(),
+        "project.concat.prev".to_owned(),
+        "project.opened.concat".to_owned(),
+    ]);
+    assert_eq!(names(&root), earlier);
+
+    // Its manifest lost, the edit is still found: the folder keeps to the
+    // names it had.
+    std::fs::remove_file(root.join("concat.json")).expect("the manifest goes");
+    session.save(None).expect("saves");
+    assert_eq!(names(&root), earlier);
+    drop(session);
+    let reopened =
+        Session::open_info(&projects::open(&text(&root)).expect("reads")).expect("reopens");
+    assert_eq!(track_count(&reopened), edited + 1);
+}
+
+/// AWE Cut: a new project is named AWE Cut's way in every file.
+#[test]
+fn a_new_project_has_no_file_named_after_concat() {
+    let scratch = tempfile::tempdir().expect("scratch");
+    let info = made_project(&scratch, "New");
+    let root = PathBuf::from(&info.path);
+    let held = lock::ProjectLock::acquire(&root, "window").expect("taken");
+    for _ in 0..2 {
+        let mut session = Session::open_info(&info).expect("opens");
+        session.apply(&add()).expect("an edit");
+        session.save(None).expect("saves");
+    }
+    assert_eq!(
+        names(&root),
+        BTreeSet::from([
+            "awecut.json".to_owned(),
+            "awecut.lock".to_owned(),
+            "project.awecut".to_owned(),
+            "project.awecut.prev".to_owned(),
+            "project.opened.awecut".to_owned(),
+        ])
+    );
+    drop(held);
 }

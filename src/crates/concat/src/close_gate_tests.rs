@@ -154,5 +154,5 @@ fn a_close_that_cannot_save_keeps_the_session_and_a_retry_saves_it() {
     assert!(slot.borrow().is_none(), "let go once saved");
     let reopened = Session::open_info(&info).expect("reopens");
     assert_eq!(lanes(&reopened), edited_tracks);
-    assert!(Path::new(&info.path).join("concat.json").is_file());
+    assert!(Path::new(&info.path).join("awecut.json").is_file());
 }

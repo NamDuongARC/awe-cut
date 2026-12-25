@@ -55,6 +55,18 @@ impl Studio {
     /// Recents do. A folder that will not read says so in the log as
     /// [`Studio::open_project`] does for one that will not open.
     pub fn open_project_at(&mut self, path: &str) -> Result<(), String> {
+        // AWE Cut: a folder that has gone, or holds no project, is said in
+        // the person's language, not as the file that could not be read.
+        let folder = std::path::Path::new(path);
+        if !projects::is_project(folder) {
+            log::warn!("project: {} holds no project", file_name_of(path));
+            let said = if folder.is_dir() {
+                "start.notConcatProjectFolder"
+            } else {
+                "start.folderMissing"
+            };
+            return Err(tf(said, &[&path]));
+        }
         let info = projects::open(path).inspect_err(|error| {
             let left = if self.session.is_some() {
                 format!("{} stays open", self.project_name)
