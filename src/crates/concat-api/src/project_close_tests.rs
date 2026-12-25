@@ -81,7 +81,7 @@ fn block(path: &str) {
 }
 
 fn unblock(path: &str) {
-    std::fs::remove_dir(Path::new(path).join("concat.json")).expect("clears the block");
+    std::fs::remove_dir(Path::new(path).join("awecut.json")).expect("clears the block");
 }
 
 #[test]

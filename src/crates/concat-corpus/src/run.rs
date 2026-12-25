@@ -608,7 +608,7 @@ impl Runner<'_> {
             path: project.to_owned(),
             save: true,
         })?;
-        let file = Path::new(project).join(concat_host::session::DOCUMENT);
+        let file = concat_host::session::document_path(Path::new(project));
         let text = std::fs::read_to_string(&file)
             .map_err(|error| format!("could not read {}: {error}", file.display()))?;
         let mut document: Value = serde_json::from_str(&text)

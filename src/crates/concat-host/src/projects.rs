@@ -3,7 +3,7 @@
 
 //! Project folders on disk, and the list of recently opened ones.
 //!
-//! A project is a directory containing `concat.json`. That file is written the
+//! A project is a directory containing `awecut.json`. That file is written the
 //! moment the project is created, so a project is a real thing from the start
 //! rather than a promise the app keeps only if you remember to save.
 //!
@@ -21,15 +21,19 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use concat_doc::save::SaveError;
 use serde::{Deserialize, Serialize};
 
-const MANIFEST: &str = "concat.json";
+// AWE Cut: a project's files carry AWE Cut's name.
+const MANIFEST: &str = "awecut.json";
 /// The manifest's earlier names, newest first. Projects created before a
 /// rename keep theirs forever: the manifest is read and written under the
 /// name it has, and only brand-new projects get the current one. A rename
 /// must never orphan an edit.
-const LEGACY_MANIFESTS: &[&str] = &["wolfcut.json"];
+const LEGACY_MANIFESTS: &[&str] = &["concat.json", "wolfcut.json"];
 
 /// The manifest file this project actually uses: the current name, a legacy
-/// name if that is what exists, the current name for a fresh folder.
+/// name if that is what exists, the current name for a fresh folder. A folder
+/// that lost its manifest and still holds a document under the earlier name
+/// gets the earlier manifest back, so that the two always agree: it is the
+/// manifest's name that says what the project's other files are called.
 pub fn manifest_path(root: &Path) -> PathBuf {
     let current = root.join(MANIFEST);
     if current.is_file() {
@@ -41,7 +45,21 @@ pub fn manifest_path(root: &Path) -> PathBuf {
             return candidate;
         }
     }
+    if !root.join(crate::session::DOCUMENT).is_file()
+        && root.join(crate::session::LEGACY_DOCUMENT).is_file()
+    {
+        return root.join(LEGACY_MANIFESTS[0]);
+    }
     current
+}
+
+/// Whether the project in `root` was made before its files took AWE Cut's
+/// name, and so keeps the earlier names for all of them: the document and
+/// the lock too. One answer for the whole folder, so an AWE Cut 1.0.0 beside
+/// this one finds the document where it looks for it and is held off by the
+/// same lock.
+pub fn has_earlier_names(root: &Path) -> bool {
+    !manifest_path(root).ends_with(MANIFEST)
 }
 
 /// Whether `root` holds a project: any manifest, current or legacy.
@@ -148,13 +166,13 @@ pub fn create(
     canvas: [u8; 4],
 ) -> Result<ProjectInfo, String> {
     let root = Path::new(location).join(folder_name(name));
-    let manifest = root.join(MANIFEST);
+    let manifest = manifest_path(&root);
 
     // Any name counts as an existing project - a legacy folder must be
     // just as safe from being clobbered as a new one.
     if is_project(&root) {
         return Err(format!(
-            "a Concat project already exists at {}",
+            "an AWE Cut project already exists at {}",
             root.display()
         ));
     }
@@ -271,19 +289,19 @@ pub fn read_document_as_stored(path: &str) -> Result<Option<(serde_json::Value, 
     };
     serde_json::from_slice(&bytes)
         .map(|document| Some((document, bytes)))
-        .map_err(|error| format!("{} is not a Concat project: {error}", manifest.display()))
+        .map_err(|error| format!("{} is not an AWE Cut project: {error}", manifest.display()))
 }
 
 /// Where the copy of the document as it was last opened lives: beside the
 /// manifest, under its name with `.opened` before the extension
-/// (`concat.opened.json`). Never a manifest itself, so nothing that looks
+/// (`awecut.opened.json`). Never a manifest itself, so nothing that looks
 /// for projects takes it for one.
 pub fn opened_copy_path(root: &Path) -> PathBuf {
     let manifest = manifest_path(root);
     let stem = manifest
         .file_stem()
         .map(|stem| stem.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "concat".to_owned());
+        .unwrap_or_else(|| "awecut".to_owned());
     root.join(format!("{stem}.opened.json"))
 }
 
@@ -298,7 +316,7 @@ pub fn keep_opened_copy(path: &str, bytes: &[u8]) -> Result<(), String> {
 
 /// Where the manifest of an earlier Concat's project is kept as it was
 /// once its document has been made from it: beside the manifest, under its
-/// name with `.earlier` before the extension (`concat.earlier.json`).
+/// name with `.earlier` before the extension (`awecut.earlier.json`).
 /// Never a manifest itself, so nothing that looks for projects takes it
 /// for one.
 pub fn earlier_copy_path(root: &Path) -> PathBuf {
@@ -306,7 +324,7 @@ pub fn earlier_copy_path(root: &Path) -> PathBuf {
     let stem = manifest
         .file_stem()
         .map(|stem| stem.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "concat".to_owned());
+        .unwrap_or_else(|| "awecut".to_owned());
     root.join(format!("{stem}.earlier.json"))
 }
 
@@ -314,7 +332,7 @@ pub fn earlier_copy_path(root: &Path) -> PathBuf {
 /// it was read - at [`earlier_copy_path`], and returns where. A copy that
 /// is already there is never replaced: the same bytes are left as they
 /// are, and different bytes go beside it under the next free number
-/// (`concat.earlier.2.json`), so no original is ever lost. Written like
+/// (`awecut.earlier.2.json`), so no original is ever lost. Written like
 /// the manifest: a temporary of its own, flushed, renamed.
 pub fn keep_earlier_copy(path: &str, bytes: &[u8]) -> Result<PathBuf, String> {
     let root = Path::new(path);
@@ -322,7 +340,7 @@ pub fn keep_earlier_copy(path: &str, bytes: &[u8]) -> Result<PathBuf, String> {
     let stem = first
         .file_name()
         .map(|name| name.to_string_lossy().trim_end_matches(".json").to_owned())
-        .unwrap_or_else(|| "concat.earlier".to_owned());
+        .unwrap_or_else(|| "awecut.earlier".to_owned());
     let mut copy = first;
     for number in 2.. {
         match std::fs::read(&copy) {
@@ -344,7 +362,7 @@ pub fn open(path: &str) -> Result<ProjectInfo, String> {
     let bytes = std::fs::read(&manifest)
         .map_err(|error| format!("could not read {}: {error}", manifest.display()))?;
     let document: Manifest = serde_json::from_slice(&bytes)
-        .map_err(|error| format!("{} is not a Concat project: {error}", manifest.display()))?;
+        .map_err(|error| format!("{} is not an AWE Cut project: {error}", manifest.display()))?;
 
     if document.video.rate_den == 0 {
         return Err(format!("{} has an invalid frame rate", manifest.display()));
@@ -579,7 +597,7 @@ struct Temporary {
 
 impl Temporary {
     /// A new, empty file beside `target`, named after it with this
-    /// process's id and a count: `concat.json.saving.4127.3`. Beside it, in
+    /// process's id and a count: `awecut.json.saving.4127.3`. Beside it, in
     /// the folder it is in, because a rename only stays atomic within one
     /// file system. Always made new and never opened, so a name already
     /// there (a crash's leftover, another save's file, a link someone

@@ -48,7 +48,8 @@ pub struct Language {
     pub name: String,
 }
 
-/// The code the interface starts in, and the language of the keys.
+/// The language of the keys, and the one the interface is in when nobody
+/// chose another and the system speaks none the app has.
 pub const ENGLISH: &str = "en";
 
 /// The locales the app ships, as `(code, file)`. `en.json` is the
@@ -199,6 +200,67 @@ pub fn languages(dirs: &AppDirs) -> Vec<Language> {
     added.sort_by(|a, b| a.code.cmp(&b.code));
     out.extend(added);
     out
+}
+
+/// The languages the system is set to, the most wanted first, as BCP 47
+/// tags: "vi-VN", "zh-Hant-TW". None under test, where the words must not
+/// depend on whose machine runs it.
+fn system_languages() -> Vec<String> {
+    if cfg!(test) {
+        return Vec::new();
+    }
+    sys_locale::get_locales().collect()
+}
+
+/// The code the interface starts in: the one the person chose, else the
+/// first of the system's languages the app has, else English.
+pub fn starting(chosen: Option<&str>, languages: &[Language]) -> String {
+    starting_among(chosen, &system_languages(), languages)
+}
+
+/// [`starting`], with the system's languages given.
+fn starting_among(chosen: Option<&str>, system: &[String], languages: &[Language]) -> String {
+    if let Some(chosen) = chosen {
+        return chosen.to_owned();
+    }
+    system
+        .iter()
+        .find_map(|tag| spoken(tag, languages))
+        .unwrap_or(ENGLISH)
+        .to_owned()
+}
+
+/// The code of the language on offer that answers to a system's tag: the
+/// same tag, else the same language whatever its region - "vi" for
+/// "vi-VN", "pt-BR" for "pt-PT". Chinese goes by its script, which its
+/// region implies where the tag does not say.
+fn spoken<'a>(tag: &str, languages: &'a [Language]) -> Option<&'a str> {
+    let tag = tag.replace('_', "-").to_ascii_lowercase();
+    let held = |wanted: &str| {
+        languages
+            .iter()
+            .map(|language| language.code.as_str())
+            .find(|code| code.eq_ignore_ascii_case(wanted))
+    };
+    if let Some(code) = held(&tag) {
+        return Some(code);
+    }
+    let parts: Vec<&str> = tag.split('-').collect();
+    if parts[0] == "zh" {
+        let has = |part: &str| parts.contains(&part);
+        let traditional = has("hant") || (!has("hans") && (has("tw") || has("hk") || has("mo")));
+        return held(if traditional { "zh-TW" } else { "zh-Hans" });
+    }
+    held(parts[0]).or_else(|| {
+        languages
+            .iter()
+            .map(|language| language.code.as_str())
+            .find(|code| {
+                code.split('-')
+                    .next()
+                    .is_some_and(|language| language.eq_ignore_ascii_case(parts[0]))
+            })
+    })
 }
 
 /// Makes `code` the interface's language: the shipped locale of that code,
@@ -363,6 +425,8 @@ mod tests {
             ("studio.sortName", "Sort by: Name"),
             ("studio.sortType", "Sort by: Type"),
             ("common.untitledProject", "Untitled project"),
+            ("common.saved", "saved"),
+            ("common.unsavedChanges", "unsaved changes"),
         ] {
             assert_eq!(
                 inventory.get(key).map(String::as_str),
@@ -481,5 +545,42 @@ mod tests {
         assert_ne!(t("common.settings"), "Settings");
         select(ENGLISH, &dirs);
         assert_eq!(t("common.settings"), "Settings");
+    }
+
+    /// What the app starts in, with the shipped languages on offer.
+    fn starts_in(chosen: Option<&str>, system: &[&str]) -> String {
+        let dirs = AppDirs::under(std::path::Path::new("/nowhere/concat-i18n"));
+        let system: Vec<String> = system.iter().map(|tag| (*tag).to_owned()).collect();
+        starting_among(chosen, &system, &languages(&dirs))
+    }
+
+    #[test]
+    fn with_nothing_chosen_the_app_starts_in_the_system_s_language() {
+        assert_eq!(starts_in(None, &["vi-VN", "en-VN"]), "vi");
+        assert_eq!(starts_in(None, &["vi"]), "vi");
+        assert_eq!(starts_in(None, &["vi_VN"]), "vi");
+        assert_eq!(starts_in(None, &["en-VN", "vi-VN"]), "en");
+        assert_eq!(starts_in(None, &["pt-PT"]), "pt-BR");
+        assert_eq!(starts_in(None, &["zh-Hans-CN"]), "zh-Hans");
+        assert_eq!(starts_in(None, &["zh-CN"]), "zh-Hans");
+        assert_eq!(starts_in(None, &["zh-Hant-HK"]), "zh-TW");
+        assert_eq!(starts_in(None, &["zh-HK"]), "zh-TW");
+    }
+
+    /// A system language the app has no words in is passed over for the
+    /// next the person listed, and English is what is left.
+    #[test]
+    fn a_system_language_with_no_translation_starts_in_english() {
+        assert_eq!(starts_in(None, &["sv-SE"]), "en");
+        assert_eq!(starts_in(None, &["sv-SE", "vi-VN"]), "vi");
+        assert_eq!(starts_in(None, &["C"]), "en");
+        assert_eq!(starts_in(None, &[""]), "en");
+        assert_eq!(starts_in(None, &[]), "en");
+    }
+
+    #[test]
+    fn a_chosen_language_stands_whatever_the_system_speaks() {
+        assert_eq!(starts_in(Some("en"), &["vi-VN"]), "en");
+        assert_eq!(starts_in(Some("de"), &["vi-VN"]), "de");
     }
 }

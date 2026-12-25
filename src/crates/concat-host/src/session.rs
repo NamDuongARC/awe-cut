@@ -14,16 +14,20 @@
 //!
 //! A project is a folder holding two files:
 //!
-//! - **`concat.json`**, the manifest: the project's name and the frame its
+//! - **`awecut.json`**, the manifest: the project's name and the frame its
 //!   first timeline starts with. It is what the recents list and the
 //!   launch screen read, and it is written when the project is made and
 //!   again whenever the name changes.
-//! - **`project.concat`**, the document, in concat-doc's file format
+//! - **`project.awecut`**, the document, in concat-doc's file format
 //!   ([`concat_doc::file`]), saved through [`concat_doc::save`]: written
 //!   whole beside the old one, flushed, read back, the old save kept as
 //!   `.prev`, then swapped in. A folder with a manifest and no document is
 //!   a project made moments ago, and opens as one empty timeline in the
 //!   manifest's frame.
+//!
+//! A project made before the files took AWE Cut's name keeps `concat.json`,
+//! `project.concat` and `concat.lock` for as long as it lives
+//! ([`projects::has_earlier_names`]).
 //!
 //! A folder whose manifest holds the edit itself, and no document, is a
 //! project of an earlier Concat, and opening it makes its document
@@ -58,7 +62,10 @@ use concat_doc::{Budget, Document, Entry, History, Origin};
 use crate::projects;
 
 /// The name of the document's file in a project folder.
-pub const DOCUMENT: &str = "project.concat";
+// AWE Cut: a project's files carry AWE Cut's name.
+pub const DOCUMENT: &str = "project.awecut";
+/// The document's name in a project made before that.
+pub const LEGACY_DOCUMENT: &str = "project.concat";
 
 /// How long one gesture may go on and still be one step: a drag held for
 /// longer than this is two steps. Long enough for any drag a person makes.
@@ -469,7 +476,11 @@ pub fn write_save(pending: &PendingSave) -> Result<(), String> {
 /// Where the copy of the document as it was last opened is kept, beside
 /// it: what the person can go back to whatever this run's saves did.
 pub fn opened_copy_path(root: &Path) -> PathBuf {
-    root.join("project.opened.concat")
+    root.join(if projects::has_earlier_names(root) {
+        "project.opened.concat"
+    } else {
+        "project.opened.awecut"
+    })
 }
 
 /// The settings a recents entry or a manifest gives.
@@ -664,7 +675,11 @@ pub(crate) fn upgrade_links(document: Document<Model>) -> (Document<Model>, Vec<
 
 /// The document's file in the project folder `root`.
 pub fn document_path(root: &Path) -> PathBuf {
-    root.join(DOCUMENT)
+    root.join(if projects::has_earlier_names(root) {
+        LEGACY_DOCUMENT
+    } else {
+        DOCUMENT
+    })
 }
 
 /// The document of the project folder `root`, read for a look and not

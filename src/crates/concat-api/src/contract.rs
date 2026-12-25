@@ -85,7 +85,7 @@ fn reply_schema(method: &str, generator: &mut SchemaGenerator) -> Option<Value> 
         "project.list" => of::<Vec<ProjectInfo>>(generator),
         "project.document" => json!({
             "type": "object",
-            "description": "The `concat.json` a save would write, as it stands."
+            "description": "The `awecut.json` a save would write, as it stands."
         }),
         "media.probe" => of::<MediaSummary>(generator),
         "project.cover" => of::<Written>(generator),

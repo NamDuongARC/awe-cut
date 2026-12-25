@@ -1172,7 +1172,7 @@ mod tests {
         let away = tempfile::tempdir().expect("a folder");
         std::fs::write(away.path().join("footage.mp4"), vec![0; 9_000]).expect("written");
         let project = tempfile::tempdir().expect("a folder");
-        std::fs::write(project.path().join("concat.json"), vec![0; 100]).expect("written");
+        std::fs::write(project.path().join("awecut.json"), vec![0; 100]).expect("written");
         let deep = project.path().join("cache").join("previews");
         std::fs::create_dir_all(&deep).expect("made");
         std::fs::write(deep.join("one.mp4"), vec![0; 2_000]).expect("written");
@@ -1217,7 +1217,7 @@ mod tests {
 
         // Not a project yet: refused however good the key.
         assert!(artwork_file(&project, "ok.jpg").is_err());
-        std::fs::write(scratch.join("concat.json"), b"{}").expect("writes");
+        std::fs::write(scratch.join("awecut.json"), b"{}").expect("writes");
         assert!(artwork_file(&project, "ok.jpg").is_ok());
         for bad in ["", "../x", ".hidden", "a/b", "a\\b"] {
             assert!(
@@ -1577,7 +1577,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&scratch);
         let project_dir = scratch.join("proj");
         std::fs::create_dir_all(&project_dir).expect("project dir");
-        std::fs::write(project_dir.join("concat.json"), b"{}").expect("manifest");
+        std::fs::write(project_dir.join("awecut.json"), b"{}").expect("manifest");
         let project = project_dir.to_string_lossy().into_owned();
 
         let write_clip = |name: &str, width: u32, height: u32, fill: [u8; 4]| -> String {

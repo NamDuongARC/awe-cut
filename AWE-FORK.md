@@ -26,6 +26,7 @@ riêng tệp chạy đã đổi thành `awecut`.
 | Giọng đọc tiếng Việt (ElevenLabs) và phụ đề Scribe, trả bằng credit | xem mục "Tài khoản và credit" dưới đây | `concat-host/src/cloud.rs`, `concat-speech/src/tts.rs`, `concat-speech/src/scribe.rs`, `panes/account.rs`, `panes/speech.rs`, `panes/captions.rs` |
 | Thư mục dữ liệu | `vn.awe.cut`, không chuyển dữ liệu của Concat sang | `concat-host/src/dirs.rs` |
 | Thư mục dự án mặc định | `Desktop/AWE Cut` | `concat/src/panes/start.rs` |
+| Tên tệp trong thư mục dự án | `awecut.json`, `project.awecut`, `awecut.lock`; dự án tạo trước đó giữ nguyên `concat.json`, `project.concat`, `concat.lock` và vẫn mở được. Dự án mới không mở được bằng AWE Cut 1.0.0 hay Concat. Nội dung tệp vẫn là định dạng của Concat | `concat-host/src/projects.rs`, `session.rs`, `lock.rs` |
 | Tệp chạy | `awecut` (Windows `awecut.exe`), `[[bin]]` trong `src/crates/concat/Cargo.toml`; app id Linux `awecut` | `Cargo.toml`, `platform.rs` |
 | Đóng gói | Mac `AWE Cut.app` (bundle id `vn.awe.cut`); Windows cài vào thư mục `awecut`, AppId/UpgradeCode mới; Linux gói `awecut`, `/opt/awecut`, `/usr/bin/awecut`; tệp phát hành `awecut-<ver>-…`; manifest trỏ releases của fork | `build-app.yml`, `release.yml`, `assets/windows/*`, `assets/linux/nfpm.yaml`, `assets/arch/PKGBUILD`, `flake.nix`, `scripts/models.py`, `scripts/ci/*` |
 | Màn hình khởi động | bỏ thẻ link web, GitHub, Discord, Documentation, Report a problem; còn Keyboard shortcuts | `ui/start.slint` (`Links.desk`, `Links.news`) |
